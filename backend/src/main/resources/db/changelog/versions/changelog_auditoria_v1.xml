@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Auditoria administrativa sem payload de negócio, com retenção controlada. -->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="auditoria-v1-table" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <dbms type="postgresql"/>
+            <not><tableExists tableName="tb_auditorias"/></not>
+        </preConditions>
+        <createTable tableName="tb_auditorias" remarks="Metadados de alterações administrativas sem payload de negócio.">
+            <column name="id_auditoria" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_auditorias" nullable="false"/>
+            </column>
+            <column name="fk_usuario_id" type="BIGINT"/>
+            <column name="ds_recurso" type="VARCHAR(80)"><constraints nullable="false"/></column>
+            <column name="id_recurso" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="ds_acao" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="ds_resultado" type="VARCHAR(30)"><constraints nullable="false"/></column>
+            <column name="ds_campos_alterados" type="VARCHAR(1000)" remarks="Somente nomes de campos; valores são proibidos."/>
+            <column name="ek_correlation_id" type="UUID"><constraints nullable="false"/></column>
+            <column name="dt_evento" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="dt_retencao_ate" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="created_by" type="BIGINT"/>
+            <column name="updated_by" type="BIGINT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="tb_auditorias" baseColumnNames="fk_usuario_id"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_auditorias_usuario" onDelete="SET NULL"/>
+        <addForeignKeyConstraint baseTableName="tb_auditorias" baseColumnNames="created_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_auditorias_created_by" onDelete="SET NULL"/>
+        <addForeignKeyConstraint baseTableName="tb_auditorias" baseColumnNames="updated_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_auditorias_updated_by" onDelete="SET NULL"/>
+        <sql>ALTER TABLE tb_auditorias ADD CONSTRAINT ck_auditorias_acao CHECK (ds_acao IN ('CRIAR','ATUALIZAR','PUBLICAR','DESPUBLICAR','REMOVER','ALTERAR_STATUS','REPROCESSAR'));</sql>
+        <sql>ALTER TABLE tb_auditorias ADD CONSTRAINT ck_auditorias_resultado CHECK (ds_resultado IN ('SUCESSO','FALHA'));</sql>
+        <createIndex tableName="tb_auditorias" indexName="idx_auditorias_recurso">
+            <column name="ds_recurso"/><column name="id_recurso"/><column name="dt_evento" descending="true"/>
+        </createIndex>
+        <createIndex tableName="tb_auditorias" indexName="idx_auditorias_usuario">
+            <column name="fk_usuario_id"/><column name="dt_evento" descending="true"/>
+        </createIndex>
+        <createIndex tableName="tb_auditorias" indexName="idx_auditorias_retencao"><column name="dt_retencao_ate"/></createIndex>
+        <createIndex tableName="tb_auditorias" indexName="idx_auditorias_created_by"><column name="created_by"/></createIndex>
+        <createIndex tableName="tb_auditorias" indexName="idx_auditorias_updated_by"><column name="updated_by"/></createIndex>
+        <rollback><dropTable tableName="tb_auditorias" cascadeConstraints="true"/></rollback>
+    </changeSet>
+</databaseChangeLog>

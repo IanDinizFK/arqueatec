@@ -1,6 +1,8 @@
 import React from "react";
-import { Box, Container, Grid, Typography } from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
+import Grid from "@mui/material/GridLegacy";
 import ufpeLogo from "../assets/parceiros/ufpe.png";
+import useReveal from "../hooks/useReveal";
 
 type Partner = { name: string; logo: string; url?: string };
 
@@ -27,8 +29,20 @@ const PartnersSection: React.FC<PartnersSectionProps> = ({
   width = LOGO_WIDTH,
   height = LOGO_HEIGHT,
 }) => {
+  const { ref, isVisible } = useReveal<HTMLDivElement>({ threshold: 0.15 });
+
   return (
-    <Container maxWidth="xl" disableGutters sx={{ px: 0 }}>
+    <Container
+      ref={ref}
+      maxWidth="xl"
+      disableGutters
+      sx={{
+        px: 0,
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(50px)",
+        transition: "opacity 0.8s ease, transform 0.8s ease",
+      }}
+    >
       <Typography variant="h5" fontWeight={700} textAlign="center">
         {title}
       </Typography>
@@ -38,7 +52,7 @@ const PartnersSection: React.FC<PartnersSectionProps> = ({
 
       <Grid
         container
-        spacing={0} // sem gap entre itens
+        spacing={0}
         justifyContent="center"
         alignItems="center"
       >

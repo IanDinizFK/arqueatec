@@ -1,0 +1,1 @@
+package br.com.arqueatec.backend.exception; public final class ContatoEmailStateException extends BusinessException { public ContatoEmailStateException(){super("CONTACT_EMAIL_STATE_INVALID","O e-mail não pode ser reprocessado no estado atual.");} }

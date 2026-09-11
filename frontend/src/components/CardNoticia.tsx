@@ -37,7 +37,7 @@ const CardNoticia: React.FC<CardNoticiaProps> = ({ titulo, descricao, data, imag
         subheader={data}
         sx={{
           pb: 0.5,
-          minHeight: 70, // garante altura consistente do header
+          minHeight: 70, 
           "& .MuiCardHeader-title": {
             fontSize: 16,
             fontWeight: 600,

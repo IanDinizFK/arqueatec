@@ -40,7 +40,7 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
 
   return (
     <Card
-      component={RouterLink as any}
+      component={RouterLink as React.ElementType}
       to={to}
       aria-label={`Abrir notícia: ${titulo}`}
       sx={{
@@ -132,7 +132,6 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
         </Typography>
       </CardContent>
 
-      {/* Ações */}
       <CardActions sx={{ px: 1, py: 1, mt: "auto" }}>
         <IconButton size="small" aria-label="favoritar">
           <FavoriteBorderIcon fontSize="small" />

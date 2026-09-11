@@ -1,0 +1,141 @@
+spring:
+  application:
+    name: arqueatec-api
+  profiles:
+    default: local
+  datasource:
+    url: ${ARQUEATEC_DB_URL}
+    username: ${ARQUEATEC_DB_USERNAME}
+    password: ${ARQUEATEC_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/changelog.xml
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: UTC
+  mvc:
+    throw-exception-if-no-handler-found: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  mail:
+    host: ${ARQUEATEC_SMTP_HOST:localhost}
+    port: ${ARQUEATEC_SMTP_PORT:587}
+    username: ${ARQUEATEC_SMTP_USERNAME:}
+    password: ${ARQUEATEC_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${ARQUEATEC_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${ARQUEATEC_SMTP_STARTTLS:true}
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+arqueatec:
+  security:
+    jwt:
+      issuer: ${ARQUEATEC_JWT_ISSUER:arqueatec-api}
+      audience: ${ARQUEATEC_JWT_AUDIENCE:arqueatec-admin}
+      key-id: ${ARQUEATEC_JWT_KEY_ID:current}
+      private-key: ${ARQUEATEC_JWT_PRIVATE_KEY}
+      public-key: ${ARQUEATEC_JWT_PUBLIC_KEY}
+      access-token-ttl: PT15M
+      refresh-token-ttl: P7D
+    auth:
+      bcrypt-strength: ${ARQUEATEC_BCRYPT_STRENGTH:12}
+      bootstrap-enabled: ${ARQUEATEC_BOOTSTRAP_ENABLED:false}
+      bootstrap-admin-email: ${ARQUEATEC_BOOTSTRAP_ADMIN_EMAIL:}
+      bootstrap-admin-password-hash: ${ARQUEATEC_BOOTSTRAP_ADMIN_PASSWORD_HASH:}
+      max-login-attempts: ${ARQUEATEC_LOGIN_MAX_ATTEMPTS:5}
+      login-rate-limit-window: ${ARQUEATEC_LOGIN_RATE_LIMIT_WINDOW:PT15M}
+  audit:
+    retention: P12M
+    batch-size: 500
+    retention-cron: "0 0 3 * * *"
+  image-storage:
+    root: ${ARQUEATEC_IMAGE_ROOT}
+    max-file-size: 5MB
+    max-width: 4096
+    max-height: 4096
+  contact:
+    retention-days: 180
+    consent-retention-days: ${ARQUEATEC_CONSENT_RETENTION_DAYS:}
+    max-attempts: 5
+    rate-limit-window: PT15M
+    outbox-batch-size: 10
+    retention-batch-size: 100
+    outbox-cron: "${ARQUEATEC_CONTACT_OUTBOX_CRON:*/30 * * * * *}"
+    retention-cron: "${ARQUEATEC_CONTACT_RETENTION_CRON:0 30 3 * * *}"
+    mail-enabled: ${ARQUEATEC_MAIL_ENABLED:false}
+    mail-from: ${ARQUEATEC_MAIL_FROM:noreply@arqueatec.com.br}
+    mail-to: ${ARQUEATEC_MAIL_CONTACT_TO:}
+    privacy-email: ${ARQUEATEC_PRIVACY_EMAIL:}
+  queimadas:
+    inpe:
+      base-url: "${ARQUEATEC_QUEIMADAS_INPE_URL:https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/}"
+      allowed-hosts:
+        - dataserver-coids.inpe.br
+    mapbiomas:
+      base-url: "${ARQUEATEC_QUEIMADAS_MAPBIOMAS_URL:https://plataforma.monitorfogo.mapbiomas.org/api}"
+      allowed-hosts:
+        - plataforma.monitorfogo.mapbiomas.org
+    scheduler:
+      cron: "${ARQUEATEC_QUEIMADAS_CRON:0 30 10 * * *}"
+      timezone: "${ARQUEATEC_QUEIMADAS_TIMEZONE:America/Sao_Paulo}"
+    http:
+      connect-timeout: 10s
+      read-timeout: 60s
+      max-attempts: 3
+      retry-backoff: 1s
+    retention:
+      focos: P24M
+      batch-size: 1000
+    cache:
+      ttl: 24h
+      # Orçamento inicial; calibrar após o teste de carga da T-028.
+      maximum-weight: 10485760
+    limits:
+      max-points: 2000
+      max-json-size: 1MB
+      max-mvt-size: 256KB
+      max-zoom: 14
+    rate-limit:
+      requests-per-minute: 120
+      window: 1m
+      trust-forwarded-for: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      show-components: always
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,imageStorage
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

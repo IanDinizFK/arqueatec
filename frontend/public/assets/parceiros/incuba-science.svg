@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" fill="none">
+  <!-- Símbolo Folha + Frasco Químico -->
+  <g transform="translate(8, 8)">
+    <circle cx="24" cy="24" r="22" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+    <!-- Frasco molecular -->
+    <path d="M 21 13 L 27 13 M 24 13 L 24 20 L 15 33 A 3 3 0 0 0 17 37 L 31 37 A 3 3 0 0 0 33 33 L 24 20" stroke="#059669" stroke-width="2" stroke-linejoin="round" fill="none"/>
+    <!-- Folhinha brotando no topo -->
+    <path d="M 24 11 C 24 6 29 6 29 11 C 29 11 26 11 24 11 Z" fill="#10b981"/>
+    <!-- Bolha nanotech -->
+    <circle cx="24" cy="29" r="2" fill="#059669"/>
+    <circle cx="20" cy="32" r="1.5" fill="#34d399"/>
+    <circle cx="27" cy="32" r="1.5" fill="#34d399"/>
+  </g>
+  <!-- Tipografia IncubaScience -->
+  <text x="66" y="27" font-family="'Inter', -apple-system, sans-serif" font-weight="900" font-size="16" fill="#064e3b" letterSpacing="-0.01em">
+    Incuba<tspan fill="#059669">Science</tspan>
+  </text>
+  <text x="66" y="42" font-family="'Inter', -apple-system, sans-serif" font-weight="600" font-size="9.5" fill="#047857">
+    Bioincubadora DeepTech
+  </text>
+  <text x="66" y="53" font-family="'Inter', -apple-system, sans-serif" font-weight="500" font-size="8" fill="#64748b" letterSpacing="0.02em">
+    ACELERAÇÃO CIENTÍFICA
+  </text>
+</svg>

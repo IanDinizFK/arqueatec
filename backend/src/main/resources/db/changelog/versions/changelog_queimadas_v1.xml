@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Estrutura técnica da SPEC 021 (AC-001 a AC-006 e AC-008).
+    As tabelas preservam a rastreabilidade dos lotes de fontes ambientais
+    públicas e não armazenam dados pessoais.
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="queimadas-v1-tables" author="arqueatec">
+        <preConditions onFail="HALT" onError="HALT">
+            <dbms type="postgresql"/>
+            <not>
+                <tableExists tableName="tb_queimadas_fontes"/>
+            </not>
+        </preConditions>
+
+        <sql splitStatements="true"><![CDATA[
+CREATE TABLE tb_queimadas_fontes (
+  id_fonte BIGSERIAL,
+  ek_codigo VARCHAR(30) NOT NULL,
+  ds_nome VARCHAR(120) NOT NULL,
+  ds_url_base VARCHAR(500) NOT NULL,
+  ds_licenca VARCHAR(120),
+  ds_versao_metodo VARCHAR(40) NOT NULL,
+  fl_ativa BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by BIGINT,
+  updated_by BIGINT,
+  CONSTRAINT pk_queimadas_fontes PRIMARY KEY (id_fonte),
+  CONSTRAINT uq_queimadas_fontes_codigo UNIQUE (ek_codigo),
+  CONSTRAINT ck_queimadas_fontes_codigo CHECK (ek_codigo ~ '^[A-Z0-9_]+$')
+);
+
+CREATE TABLE tb_queimadas_lotes (
+  id_lote BIGSERIAL,
+  fk_fonte_id BIGINT NOT NULL,
+  dt_competencia_inicio DATE NOT NULL,
+  dt_competencia_fim DATE NOT NULL,
+  ds_status VARCHAR(20) NOT NULL,
+  ds_versao_schema VARCHAR(40) NOT NULL,
+  ek_hash_conteudo CHAR(64),
+  dt_inicio TIMESTAMPTZ NOT NULL,
+  dt_fim TIMESTAMPTZ,
+  dt_publicacao TIMESTAMPTZ,
+  nu_recebidos BIGINT NOT NULL DEFAULT 0,
+  nu_aceitos BIGINT NOT NULL DEFAULT 0,
+  nu_deduplicados BIGINT NOT NULL DEFAULT 0,
+  nu_rejeitados BIGINT NOT NULL DEFAULT 0,
+  ds_codigo_erro VARCHAR(60),
+  ds_erro_resumido VARCHAR(500),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by BIGINT,
+  updated_by BIGINT,
+  CONSTRAINT pk_queimadas_lotes PRIMARY KEY (id_lote),
+  CONSTRAINT fk_queimadas_lotes_fonte FOREIGN KEY (fk_fonte_id)
+    REFERENCES tb_queimadas_fontes(id_fonte) ON DELETE RESTRICT,
+  CONSTRAINT uq_queimadas_lotes_fonte_hash UNIQUE (fk_fonte_id, ek_hash_conteudo),
+  CONSTRAINT ck_queimadas_lotes_periodo CHECK (dt_competencia_fim >= dt_competencia_inicio),
+  CONSTRAINT ck_queimadas_lotes_status CHECK (ds_status IN ('PROCESSANDO','PUBLICADO','REJEITADO')),
+  CONSTRAINT ck_queimadas_lotes_contagens CHECK
+    (nu_recebidos >= 0 AND nu_aceitos >= 0 AND nu_deduplicados >= 0 AND nu_rejeitados >= 0)
+);
+
+CREATE TABLE tb_queimadas_focos (
+  id_foco BIGSERIAL,
+  fk_lote_id BIGINT NOT NULL,
+  ek_id_origem VARCHAR(80),
+  ek_chave_deduplicacao CHAR(64) NOT NULL,
+  dt_deteccao_gmt TIMESTAMPTZ NOT NULL,
+  ds_satelite VARCHAR(40) NOT NULL,
+  ek_estado_ibge CHAR(2) NOT NULL,
+  ek_municipio_ibge CHAR(7) NOT NULL,
+  ds_estado VARCHAR(80) NOT NULL,
+  ds_municipio VARCHAR(160) NOT NULL,
+  ds_bioma VARCHAR(60),
+  nu_latitude NUMERIC(9,6) NOT NULL,
+  nu_longitude NUMERIC(9,6) NOT NULL,
+  nu_dias_sem_chuva SMALLINT,
+  nu_precipitacao NUMERIC(12,4),
+  nu_risco_fogo NUMERIC(10,6),
+  nu_frp NUMERIC(14,4),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by BIGINT,
+  updated_by BIGINT,
+  CONSTRAINT pk_queimadas_focos PRIMARY KEY (id_foco),
+  CONSTRAINT fk_queimadas_focos_lote FOREIGN KEY (fk_lote_id)
+    REFERENCES tb_queimadas_lotes(id_lote) ON DELETE RESTRICT,
+  CONSTRAINT uq_queimadas_focos_dedup UNIQUE (ek_chave_deduplicacao),
+  CONSTRAINT ck_queimadas_focos_lat CHECK (nu_latitude BETWEEN -90 AND 90),
+  CONSTRAINT ck_queimadas_focos_lon CHECK (nu_longitude BETWEEN -180 AND 180),
+  CONSTRAINT ck_queimadas_focos_dias CHECK (nu_dias_sem_chuva IS NULL OR nu_dias_sem_chuva >= 0),
+  CONSTRAINT ck_queimadas_focos_metricas CHECK
+    ((nu_precipitacao IS NULL OR nu_precipitacao >= 0) AND
+     (nu_risco_fogo IS NULL OR nu_risco_fogo >= 0) AND
+     (nu_frp IS NULL OR nu_frp >= 0))
+);
+
+CREATE TABLE tb_queimadas_agregados_diarios (
+  id_agregado BIGSERIAL,
+  fk_lote_atualizacao_id BIGINT NOT NULL,
+  ds_tipo_territorio VARCHAR(12) NOT NULL,
+  ek_territorio_ibge VARCHAR(7) NOT NULL,
+  dt_referencia DATE NOT NULL,
+  nu_focos BIGINT NOT NULL,
+  nu_soma_risco NUMERIC(20,6) NOT NULL DEFAULT 0,
+  nu_amostras_risco BIGINT NOT NULL DEFAULT 0,
+  nu_soma_frp NUMERIC(22,4) NOT NULL DEFAULT 0,
+  nu_amostras_frp BIGINT NOT NULL DEFAULT 0,
+  nu_soma_precipitacao NUMERIC(22,4) NOT NULL DEFAULT 0,
+  nu_amostras_precipitacao BIGINT NOT NULL DEFAULT 0,
+  nu_soma_dias_sem_chuva BIGINT NOT NULL DEFAULT 0,
+  nu_amostras_dias_sem_chuva BIGINT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by BIGINT,
+  updated_by BIGINT,
+  CONSTRAINT pk_queimadas_agregados PRIMARY KEY (id_agregado),
+  CONSTRAINT fk_queimadas_agregados_lote FOREIGN KEY (fk_lote_atualizacao_id)
+    REFERENCES tb_queimadas_lotes(id_lote) ON DELETE RESTRICT,
+  CONSTRAINT uq_queimadas_agregados_dia UNIQUE
+    (ds_tipo_territorio, ek_territorio_ibge, dt_referencia),
+  CONSTRAINT ck_queimadas_agregados_tipo CHECK
+    (ds_tipo_territorio IN ('BRASIL','ESTADO','MUNICIPIO')),
+  CONSTRAINT ck_queimadas_agregados_valores CHECK
+    (nu_focos >= 0 AND nu_amostras_risco >= 0 AND nu_amostras_frp >= 0 AND
+     nu_amostras_precipitacao >= 0 AND nu_amostras_dias_sem_chuva >= 0)
+);
+
+CREATE TABLE tb_queimadas_areas_mensais (
+  id_area_mensal BIGSERIAL,
+  fk_lote_id BIGINT NOT NULL,
+  ds_tipo_territorio VARCHAR(12) NOT NULL,
+  ek_territorio_ibge VARCHAR(7) NOT NULL,
+  dt_competencia DATE NOT NULL,
+  nu_area_hectares NUMERIC(18,4) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by BIGINT,
+  updated_by BIGINT,
+  CONSTRAINT pk_queimadas_areas PRIMARY KEY (id_area_mensal),
+  CONSTRAINT fk_queimadas_areas_lote FOREIGN KEY (fk_lote_id)
+    REFERENCES tb_queimadas_lotes(id_lote) ON DELETE RESTRICT,
+  CONSTRAINT uq_queimadas_areas_competencia UNIQUE
+    (ds_tipo_territorio, ek_territorio_ibge, dt_competencia),
+  CONSTRAINT ck_queimadas_areas_tipo CHECK
+    (ds_tipo_territorio IN ('BRASIL','ESTADO','MUNICIPIO')),
+  CONSTRAINT ck_queimadas_areas_mes CHECK
+    (dt_competencia = date_trunc('month', dt_competencia)::date),
+  CONSTRAINT ck_queimadas_areas_valor CHECK (nu_area_hectares >= 0)
+);
+
+CREATE TABLE tb_queimadas_retratos (
+  id_retrato BIGSERIAL,
+  fk_fonte_id BIGINT NOT NULL,
+  fk_lote_valido_id BIGINT,
+  ds_estado VARCHAR(20) NOT NULL,
+  dt_competencia DATE,
+  dt_ultima_tentativa TIMESTAMPTZ NOT NULL,
+  dt_ultima_publicacao TIMESTAMPTZ,
+  ds_ultimo_erro_codigo VARCHAR(60),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by BIGINT,
+  updated_by BIGINT,
+  CONSTRAINT pk_queimadas_retratos PRIMARY KEY (id_retrato),
+  CONSTRAINT fk_queimadas_retratos_fonte FOREIGN KEY (fk_fonte_id)
+    REFERENCES tb_queimadas_fontes(id_fonte) ON DELETE RESTRICT,
+  CONSTRAINT fk_queimadas_retratos_lote FOREIGN KEY (fk_lote_valido_id)
+    REFERENCES tb_queimadas_lotes(id_lote) ON DELETE RESTRICT,
+  CONSTRAINT uq_queimadas_retratos_fonte UNIQUE (fk_fonte_id),
+  CONSTRAINT ck_queimadas_retratos_estado CHECK
+    (ds_estado IN ('ATUAL','DESATUALIZADO','INDISPONIVEL'))
+);
+
+CREATE INDEX idx_queimadas_lotes_fonte_competencia
+  ON tb_queimadas_lotes (fk_fonte_id, dt_competencia_fim DESC);
+CREATE INDEX idx_queimadas_focos_municipio_data
+  ON tb_queimadas_focos (ek_municipio_ibge, dt_deteccao_gmt DESC);
+CREATE INDEX idx_queimadas_focos_estado_data
+  ON tb_queimadas_focos (ek_estado_ibge, dt_deteccao_gmt DESC);
+CREATE INDEX idx_queimadas_focos_data
+  ON tb_queimadas_focos (dt_deteccao_gmt DESC);
+CREATE INDEX idx_queimadas_focos_lote ON tb_queimadas_focos (fk_lote_id);
+CREATE INDEX idx_queimadas_agregados_janela
+  ON tb_queimadas_agregados_diarios
+  (ds_tipo_territorio, ek_territorio_ibge, dt_referencia DESC);
+CREATE INDEX idx_queimadas_agregados_lote
+  ON tb_queimadas_agregados_diarios (fk_lote_atualizacao_id);
+CREATE INDEX idx_queimadas_areas_janela
+  ON tb_queimadas_areas_mensais
+  (ds_tipo_territorio, ek_territorio_ibge, dt_competencia DESC);
+CREATE INDEX idx_queimadas_areas_lote ON tb_queimadas_areas_mensais (fk_lote_id);
+CREATE INDEX idx_queimadas_retratos_lote ON tb_queimadas_retratos (fk_lote_valido_id);
+
+COMMENT ON TABLE tb_queimadas_fontes IS 'LGPD: metadados técnicos públicos; sem dados pessoais';
+COMMENT ON TABLE tb_queimadas_lotes IS 'LGPD: metadados ambientais e operacionais; sem dados pessoais';
+COMMENT ON TABLE tb_queimadas_focos IS 'LGPD: detecções ambientais públicas; sem dados pessoais';
+COMMENT ON TABLE tb_queimadas_agregados_diarios IS 'LGPD: estatísticas ambientais públicas; sem dados pessoais';
+COMMENT ON TABLE tb_queimadas_areas_mensais IS 'LGPD: áreas ambientais públicas; sem dados pessoais';
+COMMENT ON TABLE tb_queimadas_retratos IS 'LGPD: estado operacional das fontes; sem dados pessoais';
+        ]]></sql>
+
+        <rollback>
+            <sql splitStatements="true"><![CDATA[
+DROP TABLE IF EXISTS tb_queimadas_retratos;
+DROP TABLE IF EXISTS tb_queimadas_areas_mensais;
+DROP TABLE IF EXISTS tb_queimadas_agregados_diarios;
+DROP TABLE IF EXISTS tb_queimadas_focos;
+DROP TABLE IF EXISTS tb_queimadas_lotes;
+DROP TABLE IF EXISTS tb_queimadas_fontes;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="queimadas-v1-fontes" author="arqueatec">
+        <preConditions onFail="HALT" onError="HALT">
+            <dbms type="postgresql"/>
+            <tableExists tableName="tb_queimadas_fontes"/>
+        </preConditions>
+
+        <sql splitStatements="true"><![CDATA[
+INSERT INTO tb_queimadas_fontes
+    (ek_codigo, ds_nome, ds_url_base, ds_licenca, ds_versao_metodo)
+VALUES
+    ('INPE', 'Programa Queimadas/INPE',
+     'https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/',
+     'Dados públicos INPE', 'dedup-v1-exata'),
+    ('MAPBIOMAS', 'MapBiomas Monitor do Fogo',
+     'https://plataforma.monitorfogo.mapbiomas.org/api',
+     'CC BY 4.0', 'area-mensal-v1')
+ON CONFLICT (ek_codigo) DO NOTHING;
+        ]]></sql>
+
+        <rollback>
+            <sql splitStatements="true"><![CDATA[
+DELETE FROM tb_queimadas_fontes
+WHERE ek_codigo IN ('INPE', 'MAPBIOMAS');
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

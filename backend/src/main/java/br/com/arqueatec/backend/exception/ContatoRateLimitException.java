@@ -1,0 +1,1 @@
+package br.com.arqueatec.backend.exception; public final class ContatoRateLimitException extends BusinessException { public ContatoRateLimitException(){super("CONTACT_RATE_LIMITED","Limite temporário de solicitações atingido.");} }

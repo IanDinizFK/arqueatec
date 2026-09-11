@@ -1,0 +1,1 @@
+package br.com.arqueatec.backend.exception; public final class ContatoVersionConflictException extends ConflictException { public ContatoVersionConflictException(){super("CONTACT_VERSION_CONFLICT","O contato foi alterado por outra operação.");} }

@@ -1,0 +1,1 @@
+package br.com.arqueatec.backend.exception; public final class ContatoRejeitadoException extends BusinessException { public ContatoRejeitadoException(){super("CONTACT_REJECTED","A solicitação não pôde ser aceita.");} }

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" width="100" height="140">
+  <defs>
+    <linearGradient id="flameGradient" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#FFC20A"/>
+      <stop offset="48%" stop-color="#FF9D00"/>
+      <stop offset="100%" stop-color="#FF5A00"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main flame -->
+  <path
+    fill="url(#flameGradient)"
+    d="M49.2 8
+       C53.8 17.8 66.7 27.0 69.8 42.6
+       C73.1 59.0 65.1 72.7 57.2 83.6
+       C50.7 92.5 44.6 101.0 45.8 114.6
+       C46.4 121.8 49.5 128.3 53.4 133.2
+       C42.4 127.6 31.4 119.9 25.8 110.3
+       C18.7 98.0 18.9 86.1 24.4 75.2
+       C29.5 65.0 36.8 58.1 40.8 48.5
+       C45.8 36.5 45.9 23.1 49.2 8 Z"/>
+
+  <!-- Secondary flame -->
+  <path
+    fill="url(#flameGradient)"
+    d="M69.0 65.5
+       C74.4 72.2 80.0 80.2 80.6 90.2
+       C81.4 102.8 74.8 111.1 67.3 117.5
+       C61.3 122.6 58.4 127.3 57.2 134.0
+       C52.9 128.9 50.3 122.2 50.9 115.2
+       C51.7 106.2 56.9 99.6 62.0 93.3
+       C67.6 86.4 69.4 78.6 69.0 65.5 Z"/>
+</svg>

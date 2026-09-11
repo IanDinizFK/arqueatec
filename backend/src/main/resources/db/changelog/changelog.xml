@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <!-- Mestre versionado: cada domínio adiciona um include explícito nesta lista. -->
+    <preConditions onFail="HALT" onError="HALT">
+        <dbms type="postgresql"/>
+    </preConditions>
+
+    <include file="/db/changelog/versions/changelog_auth_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_auditoria_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_imagens_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_noticias_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_colaboradores_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_contatos_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_queimadas_v1.xml"/>
+</databaseChangeLog>

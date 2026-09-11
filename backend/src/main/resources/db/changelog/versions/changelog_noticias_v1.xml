@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Estrutura editorial da SPEC 017 (AC-017-001 a AC-017-005 e AC-017-007).
+    O conteúdo é separado dos contratos HTTP para que a visibilidade pública,
+    o ciclo editorial e a auditoria permaneçam invariantes no banco.
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="noticias-v1-table" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <dbms type="postgresql"/>
+            <not>
+                <tableExists tableName="tb_noticias"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="tb_noticias"
+                     remarks="Notícias editoriais em português; estado, publicação, autoria e exclusão lógica.">
+            <column name="id_noticia" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_noticias" nullable="false"/>
+            </column>
+            <column name="ek_public_id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_noticias_public_id"/>
+            </column>
+            <column name="ek_slug" type="VARCHAR(180)"
+                    remarks="Identificador editorial público; único enquanto a notícia estiver ativa.">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_tag" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_titulo" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_resumo" type="VARCHAR(600)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tx_conteudo" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dt_publicacao" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="fk_imagem_id" type="BIGINT"/>
+            <column name="ds_imagem_alt" type="VARCHAR(300)"/>
+            <column name="ds_destino" type="VARCHAR(500)"/>
+            <column name="ds_estado_editorial" type="VARCHAR(20)" defaultValue="RASCUNHO">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nu_ordem" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nu_versao" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="BIGINT"/>
+            <column name="updated_by" type="BIGINT"/>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="deleted_by" type="BIGINT"/>
+        </createTable>
+
+        <!-- Checks mantêm invariantes que não podem depender apenas da API. -->
+        <sql>
+            ALTER TABLE tb_noticias
+                ADD CONSTRAINT ck_noticias_slug_formato
+                    CHECK (ek_slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
+                ADD CONSTRAINT ck_noticias_textos_obrigatorios
+                    CHECK (length(trim(ds_tag)) &gt; 0
+                        AND length(trim(ds_titulo)) &gt; 0
+                        AND length(trim(ds_resumo)) &gt; 0
+                        AND length(trim(tx_conteudo)) &gt; 0),
+                ADD CONSTRAINT ck_noticias_estado
+                    CHECK (ds_estado_editorial IN ('RASCUNHO', 'PUBLICADO', 'ARQUIVADO')),
+                ADD CONSTRAINT ck_noticias_publicado_data
+                    CHECK (ds_estado_editorial &lt;&gt; 'PUBLICADO' OR dt_publicacao IS NOT NULL),
+                ADD CONSTRAINT ck_noticias_imagem_alt
+                    CHECK ((fk_imagem_id IS NULL AND ds_imagem_alt IS NULL)
+                        OR (fk_imagem_id IS NOT NULL AND length(trim(ds_imagem_alt)) &gt; 0)),
+                ADD CONSTRAINT ck_noticias_ordem
+                    CHECK (nu_ordem &gt;= 0),
+                ADD CONSTRAINT ck_noticias_versao
+                    CHECK (nu_versao &gt;= 0);
+        </sql>
+
+        <addForeignKeyConstraint baseTableName="tb_noticias" baseColumnNames="fk_imagem_id"
+                                 referencedTableName="tb_imagens" referencedColumnNames="id_imagem"
+                                 constraintName="fk_noticias_imagem" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_noticias" baseColumnNames="created_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_noticias_created_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_noticias" baseColumnNames="updated_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_noticias_updated_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_noticias" baseColumnNames="deleted_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_noticias_deleted_by" onDelete="SET NULL"/>
+
+        <!-- PostgreSQL não permite partial index no DSL básico do Liquibase. -->
+        <sql>
+            CREATE UNIQUE INDEX uq_noticias_slug_ativo
+                ON tb_noticias (ek_slug)
+                WHERE deleted_at IS NULL;
+        </sql>
+        <sql>
+            CREATE INDEX idx_noticias_publicacao
+                ON tb_noticias (ds_estado_editorial, dt_publicacao DESC)
+                WHERE deleted_at IS NULL;
+        </sql>
+        <createIndex tableName="tb_noticias" indexName="idx_noticias_imagem">
+            <column name="fk_imagem_id"/>
+        </createIndex>
+        <createIndex tableName="tb_noticias" indexName="idx_noticias_created_by">
+            <column name="created_by"/>
+        </createIndex>
+        <createIndex tableName="tb_noticias" indexName="idx_noticias_updated_by">
+            <column name="updated_by"/>
+        </createIndex>
+        <createIndex tableName="tb_noticias" indexName="idx_noticias_deleted_by">
+            <column name="deleted_by"/>
+        </createIndex>
+        <createIndex tableName="tb_noticias" indexName="idx_noticias_deleted_at">
+            <column name="deleted_at"/>
+        </createIndex>
+
+        <sql>COMMENT ON COLUMN tb_noticias.ds_estado_editorial IS 'Estado editorial fechado: RASCUNHO, PUBLICADO ou ARQUIVADO';</sql>
+        <sql>COMMENT ON COLUMN tb_noticias.ds_imagem_alt IS 'Texto alternativo obrigatório quando há imagem vinculada';</sql>
+        <sql>COMMENT ON COLUMN tb_noticias.created_by IS 'Identificador do autor da criação; seed de sistema pode ser nulo';</sql>
+        <sql>COMMENT ON COLUMN tb_noticias.updated_by IS 'Identificador do autor da última alteração administrativa';</sql>
+        <sql>COMMENT ON COLUMN tb_noticias.deleted_by IS 'Identificador do autor da exclusão lógica';</sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS uq_noticias_slug_ativo;</sql>
+            <sql>DROP INDEX IF EXISTS idx_noticias_publicacao;</sql>
+            <dropTable tableName="tb_noticias" cascadeConstraints="true"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

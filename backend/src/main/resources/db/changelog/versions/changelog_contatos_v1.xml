@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+ <changeSet id="contatos-v1-tables" author="arqueatec">
+  <preConditions onFail="MARK_RAN" onError="HALT"><dbms type="postgresql"/><not><tableExists tableName="tb_solicitacoes_contato"/></not></preConditions>
+  <sql splitStatements="true"><![CDATA[
+CREATE TABLE tb_solicitacoes_contato (
+ id_solicitacao_contato BIGSERIAL PRIMARY KEY, ek_protocolo UUID NOT NULL DEFAULT gen_random_uuid(),
+ ek_idempotencia_hash CHAR(64) NOT NULL, ek_payload_hash CHAR(64) NOT NULL,
+ ds_nome VARCHAR(100), ds_sobrenome VARCHAR(100), ds_localizacao VARCHAR(150), ds_email VARCHAR(254), ds_telefone VARCHAR(30),
+ ds_perfil VARCHAR(50) NOT NULL, ds_motivo VARCHAR(50) NOT NULL, tx_mensagem VARCHAR(4000),
+ ds_status_atendimento VARCHAR(30) NOT NULL DEFAULT 'RECEBIDA', ds_status_email VARCHAR(20) NOT NULL DEFAULT 'PENDENTE',
+ dt_retencao_ate TIMESTAMPTZ NOT NULL, dt_anonimizado TIMESTAMPTZ, nu_versao BIGINT NOT NULL DEFAULT 0,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_by BIGINT, deleted_at TIMESTAMPTZ, deleted_by BIGINT,
+ CONSTRAINT uq_contato_protocolo UNIQUE(ek_protocolo), CONSTRAINT uq_contato_idempotencia UNIQUE(ek_idempotencia_hash),
+ CONSTRAINT ck_contato_hashes CHECK (ek_idempotencia_hash ~ '^[0-9a-f]{64}$' AND ek_payload_hash ~ '^[0-9a-f]{64}$'),
+ CONSTRAINT ck_contato_perfil CHECK (ds_perfil IN ('PRODUTOR','REVENDA_DISTRIBUIDOR','COOPERATIVA_AGROINDUSTRIA','PESQUISA_UNIVERSIDADE','INVESTIDOR_PARCEIRO','IMPRENSA_COMUNICACAO','OUTRO')),
+ CONSTRAINT ck_contato_motivo CHECK (ds_motivo IN ('COMPRA','REVENDA','DUVIDAS_PRODUTOS','CANDIDATURA','PESQUISA_ACADEMICA')),
+ CONSTRAINT ck_contato_atendimento CHECK (ds_status_atendimento IN ('RECEBIDA','EM_ATENDIMENTO','CONCLUIDA','CANCELADA')),
+ CONSTRAINT ck_contato_email CHECK (ds_status_email IN ('PENDENTE','ENVIADO','FALHA')),
+ CONSTRAINT ck_contato_dados CHECK (dt_anonimizado IS NOT NULL OR (ds_nome IS NOT NULL AND ds_sobrenome IS NOT NULL AND ds_email IS NOT NULL AND ds_telefone IS NOT NULL)),
+ CONSTRAINT fk_contato_updated_by FOREIGN KEY(updated_by) REFERENCES tb_usuarios(id_usuario) ON DELETE SET NULL,
+ CONSTRAINT fk_contato_deleted_by FOREIGN KEY(deleted_by) REFERENCES tb_usuarios(id_usuario) ON DELETE SET NULL
+);
+CREATE TABLE tb_solicitacao_contato_produtos (
+ id_solicitacao_contato_produto BIGSERIAL PRIMARY KEY, fk_solicitacao_contato_id BIGINT NOT NULL,
+ ds_produto VARCHAR(100) NOT NULL, nu_ordem SMALLINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT uq_contato_produto UNIQUE(fk_solicitacao_contato_id,ds_produto), CONSTRAINT ck_contato_produto_ordem CHECK(nu_ordem BETWEEN 0 AND 9),
+ CONSTRAINT fk_contato_produto_contato FOREIGN KEY(fk_solicitacao_contato_id) REFERENCES tb_solicitacoes_contato(id_solicitacao_contato) ON DELETE CASCADE
+);
+CREATE TABLE tb_consentimentos_contato (
+ id_consentimento_contato BIGSERIAL PRIMARY KEY, fk_solicitacao_contato_id BIGINT NOT NULL UNIQUE,
+ ds_versao_aviso VARCHAR(40) NOT NULL, tx_finalidade TEXT NOT NULL, fl_aceito BOOLEAN NOT NULL,
+ dt_aceite TIMESTAMPTZ NOT NULL, dt_retencao_ate TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT ck_consentimento_aceito CHECK(fl_aceito=TRUE), CONSTRAINT fk_consentimento_contato FOREIGN KEY(fk_solicitacao_contato_id) REFERENCES tb_solicitacoes_contato(id_solicitacao_contato) ON DELETE CASCADE
+);
+CREATE TABLE tb_email_outbox (
+ id_email_outbox BIGSERIAL PRIMARY KEY, fk_solicitacao_contato_id BIGINT NOT NULL UNIQUE, ds_status VARCHAR(20) NOT NULL DEFAULT 'PENDENTE',
+ nu_tentativas SMALLINT NOT NULL DEFAULT 0, dt_proxima_tentativa TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ dt_bloqueado_ate TIMESTAMPTZ, dt_enviado TIMESTAMPTZ, ds_ultimo_erro_codigo VARCHAR(80), nu_versao BIGINT NOT NULL DEFAULT 0,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT ck_outbox_status CHECK(ds_status IN ('PENDENTE','ENVIADO','FALHA')), CONSTRAINT ck_outbox_tentativas CHECK(nu_tentativas BETWEEN 0 AND 3),
+ CONSTRAINT fk_email_outbox_contato FOREIGN KEY(fk_solicitacao_contato_id) REFERENCES tb_solicitacoes_contato(id_solicitacao_contato) ON DELETE CASCADE
+);
+CREATE INDEX idx_contato_status_data ON tb_solicitacoes_contato(ds_status_atendimento,created_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_contato_retencao ON tb_solicitacoes_contato(dt_retencao_ate) WHERE dt_anonimizado IS NULL;
+CREATE INDEX idx_contato_updated_by ON tb_solicitacoes_contato(updated_by); CREATE INDEX idx_contato_deleted_by ON tb_solicitacoes_contato(deleted_by);
+CREATE INDEX idx_contato_produtos_contato ON tb_solicitacao_contato_produtos(fk_solicitacao_contato_id);
+CREATE INDEX idx_consentimento_retencao ON tb_consentimentos_contato(dt_retencao_ate) WHERE dt_retencao_ate IS NOT NULL;
+CREATE INDEX idx_email_outbox_pendente ON tb_email_outbox(ds_status,dt_proxima_tentativa) WHERE ds_status='PENDENTE';
+COMMENT ON COLUMN tb_solicitacoes_contato.ds_nome IS 'LGPD: anonimizar após 180 dias';
+COMMENT ON COLUMN tb_solicitacoes_contato.ds_email IS 'LGPD: anonimizar após 180 dias';
+COMMENT ON COLUMN tb_solicitacoes_contato.tx_mensagem IS 'LGPD: texto livre; anonimizar após 180 dias';
+COMMENT ON COLUMN tb_consentimentos_contato.tx_finalidade IS 'LGPD: retenção depende de validação jurídica';
+  ]]></sql>
+  <rollback><dropTable tableName="tb_email_outbox"/><dropTable tableName="tb_consentimentos_contato"/><dropTable tableName="tb_solicitacao_contato_produtos"/><dropTable tableName="tb_solicitacoes_contato"/></rollback>
+ </changeSet>
+</databaseChangeLog>

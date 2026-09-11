@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" fill="none">
+  <!-- Selo Circular OECD -->
+  <g transform="translate(8, 8)">
+    <circle cx="24" cy="24" r="22" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <circle cx="24" cy="24" r="18" stroke="#86efac" stroke-width="1" stroke-dasharray="3 2" fill="none"/>
+    <!-- Folha ecológica central -->
+    <path d="M 24 12 C 32 12 34 22 28 28 C 22 34 16 30 16 24 C 16 18 20 12 24 12 Z" fill="#16a34a"/>
+    <path d="M 24 16 L 24 32" stroke="#dcfce7" stroke-width="1.5"/>
+  </g>
+  <!-- Tipografia OECD -->
+  <text x="64" y="24" font-family="'Inter', -apple-system, sans-serif" font-weight="900" font-size="14" fill="#14532d" letterSpacing="0.04em">
+    OECD TESTED
+  </text>
+  <text x="64" y="39" font-family="'Inter', -apple-system, sans-serif" font-weight="700" font-size="9" fill="#16a34a" letterSpacing="0.02em">
+    OECD 207 &amp; 214 · ECOTOX
+  </text>
+  <text x="64" y="52" font-family="'Inter', -apple-system, sans-serif" font-weight="500" font-size="8" fill="#64748b">
+    Inocuidade para Solo e Fauna
+  </text>
+</svg>

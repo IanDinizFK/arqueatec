@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Estrutura editorial da SPEC 018 (AC-018-001 a AC-018-005 e AC-018-007).
+    A autorização explícita, os requisitos de publicação e a exclusão lógica
+    são mantidos no banco para impedir publicação acidental por qualquer cliente.
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="colaboradores-v1-table" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <dbms type="postgresql"/>
+            <not>
+                <tableExists tableName="tb_colaboradores"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="tb_colaboradores"
+                     remarks="Perfis profissionais de colaboradores; autorização, estado e exclusão lógica.">
+            <column name="id_colaborador" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_colaboradores" nullable="false"/>
+            </column>
+            <column name="ek_public_id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_colaboradores_public_id"/>
+            </column>
+            <column name="ek_slug" type="VARCHAR(180)"
+                    remarks="Identificador editorial público; único enquanto o perfil estiver ativo.">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_nome" type="VARCHAR(200)"
+                    remarks="LGPD: identificação profissional publicada mediante autorização.">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_funcao" type="VARCHAR(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_credenciais" type="VARCHAR(300)"/>
+            <column name="tx_biografia" type="TEXT"
+                    remarks="LGPD: perfil profissional publicado mediante autorização."/>
+            <column name="fk_imagem_id" type="BIGINT"/>
+            <column name="ds_imagem_alt" type="VARCHAR(300)"/>
+            <column name="ds_url_social" type="VARCHAR(500)"
+                    remarks="LGPD: canal social publicado mediante autorização."/>
+            <column name="ds_posicao_imagem" type="VARCHAR(80)"/>
+            <column name="fl_publicacao_autorizada" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_estado_editorial" type="VARCHAR(20)" defaultValue="RASCUNHO">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nu_ordem" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nu_versao" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="BIGINT"/>
+            <column name="updated_by" type="BIGINT"/>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="deleted_by" type="BIGINT"/>
+        </createTable>
+
+        <!-- Checks mantêm invariantes de publicação, estado e ordenação no PostgreSQL. -->
+        <sql>
+            ALTER TABLE tb_colaboradores
+                ADD CONSTRAINT ck_colaborador_slug_formato
+                    CHECK (ek_slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
+                ADD CONSTRAINT ck_colaborador_textos_obrigatorios
+                    CHECK (length(trim(ds_nome)) &gt; 0
+                        AND length(trim(ds_funcao)) &gt; 0),
+                ADD CONSTRAINT ck_colaborador_estado
+                    CHECK (ds_estado_editorial IN ('RASCUNHO', 'PUBLICADO', 'ARQUIVADO')),
+                ADD CONSTRAINT ck_colaborador_imagem_alt
+                    CHECK ((fk_imagem_id IS NULL AND ds_imagem_alt IS NULL)
+                        OR (fk_imagem_id IS NOT NULL AND ds_imagem_alt IS NOT NULL
+                            AND length(trim(ds_imagem_alt)) &gt; 0)),
+                ADD CONSTRAINT ck_colaborador_publicacao
+                    CHECK (ds_estado_editorial &lt;&gt; 'PUBLICADO' OR (
+                        fl_publicacao_autorizada = TRUE
+                        AND fk_imagem_id IS NOT NULL
+                        AND ds_imagem_alt IS NOT NULL
+                        AND length(trim(ds_imagem_alt)) &gt; 0)),
+                ADD CONSTRAINT ck_colaborador_ordem
+                    CHECK (nu_ordem &gt;= 0),
+                ADD CONSTRAINT ck_colaborador_versao
+                    CHECK (nu_versao &gt;= 0);
+        </sql>
+
+        <addForeignKeyConstraint baseTableName="tb_colaboradores" baseColumnNames="fk_imagem_id"
+                                 referencedTableName="tb_imagens" referencedColumnNames="id_imagem"
+                                 constraintName="fk_colaborador_imagem" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_colaboradores" baseColumnNames="created_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_colaborador_created_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_colaboradores" baseColumnNames="updated_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_colaborador_updated_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_colaboradores" baseColumnNames="deleted_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_colaborador_deleted_by" onDelete="SET NULL"/>
+
+        <!-- PostgreSQL não permite partial index no DSL básico do Liquibase. -->
+        <sql>
+            CREATE UNIQUE INDEX uq_colaborador_slug_ativo
+                ON tb_colaboradores (ek_slug)
+                WHERE deleted_at IS NULL;
+        </sql>
+        <sql>
+            CREATE INDEX idx_colaborador_publicacao
+                ON tb_colaboradores (ds_estado_editorial, nu_ordem, ds_nome)
+                WHERE deleted_at IS NULL;
+        </sql>
+        <createIndex tableName="tb_colaboradores" indexName="idx_colaborador_imagem">
+            <column name="fk_imagem_id"/>
+        </createIndex>
+        <createIndex tableName="tb_colaboradores" indexName="idx_colaborador_created_by">
+            <column name="created_by"/>
+        </createIndex>
+        <createIndex tableName="tb_colaboradores" indexName="idx_colaborador_updated_by">
+            <column name="updated_by"/>
+        </createIndex>
+        <createIndex tableName="tb_colaboradores" indexName="idx_colaborador_deleted_by">
+            <column name="deleted_by"/>
+        </createIndex>
+
+        <sql>COMMENT ON COLUMN tb_colaboradores.ds_nome IS 'LGPD: identificação profissional publicada mediante autorização';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.tx_biografia IS 'LGPD: perfil profissional publicado mediante autorização';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.ds_url_social IS 'LGPD: canal social publicado mediante autorização';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.ds_estado_editorial IS 'Estado editorial fechado: RASCUNHO, PUBLICADO ou ARQUIVADO';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.ds_imagem_alt IS 'Texto alternativo obrigatório quando há imagem vinculada';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.created_by IS 'Identificador do autor da criação; seed de sistema pode ser nulo';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.updated_by IS 'Identificador do autor da última alteração administrativa';</sql>
+        <sql>COMMENT ON COLUMN tb_colaboradores.deleted_by IS 'Identificador do autor da exclusão lógica';</sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS uq_colaborador_slug_ativo;</sql>
+            <sql>DROP INDEX IF EXISTS idx_colaborador_publicacao;</sql>
+            <dropTable tableName="tb_colaboradores" cascadeConstraints="true"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

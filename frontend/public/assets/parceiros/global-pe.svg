@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none">
+  <!-- Símbolo Globo e Missão Internacional -->
+  <g transform="translate(8, 8)">
+    <circle cx="24" cy="24" r="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <!-- Meridianos do globo -->
+    <ellipse cx="24" cy="24" rx="10" ry="22" stroke="#60a5fa" stroke-width="1.2" fill="none"/>
+    <line x1="2" y1="24" x2="46" y2="24" stroke="#60a5fa" stroke-width="1.2"/>
+    <circle cx="24" cy="24" r="4" fill="#2563eb"/>
+  </g>
+  <!-- Tipografia Global.PE -->
+  <text x="64" y="24" font-family="'Inter', -apple-system, sans-serif" font-weight="900" font-size="14" fill="#1e3a8a" letterSpacing="0.02em">
+    GLOBAL.PE <tspan fill="#ea580c">ESPANHA</tspan>
+  </text>
+  <text x="64" y="39" font-family="'Inter', -apple-system, sans-serif" font-weight="700" font-size="9" fill="#0284c7">
+    SEBRAE · SOFTEX · ADEPE
+  </text>
+  <text x="64" y="52" font-family="'Inter', -apple-system, sans-serif" font-weight="500" font-size="8" fill="#64748b">
+    Missão de Internacionalização
+  </text>
+</svg>

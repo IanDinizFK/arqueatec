@@ -1,0 +1,3 @@
+package br.com.arqueatec.backend.web.dto.contato;
+import br.com.arqueatec.backend.domain.contato.*; import java.time.Instant; import java.util.*;
+public record AdminContatoResponse(UUID protocolo,String nome,String sobrenome,String localizacao,String email,String telefone,PerfilContato perfil,MotivoContato motivo,List<String> produtos,String mensagem,StatusAtendimento statusAtendimento,StatusEmail statusEmail,String versaoAviso,Instant consentimentoEm,Instant recebidoEm,Instant retencaoAte,Instant anonimizadoEm,long versao){public AdminContatoResponse{produtos=produtos==null?List.of():List.copyOf(produtos);}}

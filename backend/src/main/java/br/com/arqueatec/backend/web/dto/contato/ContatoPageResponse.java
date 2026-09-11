@@ -1,0 +1,2 @@
+package br.com.arqueatec.backend.web.dto.contato; import org.springframework.data.domain.Page; import java.util.List;
+public record ContatoPageResponse<T>(List<T> content,int page,int size,long totalElements,int totalPages,boolean first,boolean last){public ContatoPageResponse{content=List.copyOf(content);} public static <T> ContatoPageResponse<T> from(Page<T> p){return new ContatoPageResponse<>(p.getContent(),p.getNumber(),p.getSize(),p.getTotalElements(),p.getTotalPages(),p.isFirst(),p.isLast());}}

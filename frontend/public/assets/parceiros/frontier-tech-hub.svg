@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none">
+  <!-- Símbolo UK Flag / Tech Frontier estilizado -->
+  <g transform="translate(8, 8)">
+    <rect x="2" y="2" width="44" height="44" rx="10" fill="#0f172a"/>
+    <!-- Linhas angulares do Frontier Hub -->
+    <path d="M 8 38 L 24 10 L 40 38" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M 16 38 L 24 24 L 32 38" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="24" cy="10" r="3.5" fill="#38bdf8"/>
+  </g>
+  <!-- Tipografia Frontier Tech Hub -->
+  <text x="66" y="24" font-family="'Inter', -apple-system, sans-serif" font-weight="900" font-size="14" fill="#0f172a" letterSpacing="-0.01em">
+    FRONTIER TECH HUB
+  </text>
+  <text x="66" y="39" font-family="'Inter', -apple-system, sans-serif" font-weight="700" font-size="9" fill="#0284c7" letterSpacing="0.04em">
+    UK GOVERNMENT / FCDO
+  </text>
+  <text x="66" y="52" font-family="'Inter', -apple-system, sans-serif" font-weight="500" font-size="8" fill="#64748b">
+    Global Innovation Scale-Up
+  </text>
+</svg>

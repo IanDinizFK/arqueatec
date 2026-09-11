@@ -1,5 +1,6 @@
 import React from "react";
 import { Box, Container, Typography, Stack } from "@mui/material";
+import useReveal from "../hooks/useReveal";
 
 interface SobreSectionProps {
     title?: string;
@@ -14,10 +15,30 @@ const SobreSection: React.FC<SobreSectionProps> = ({
     subtitle = "Transformando ciência em tecnologia aplicada ao agronegócio e meio ambiente.",
 }) => {
     const [fallback, setFallback] = React.useState(false);
+    const { ref, isVisible } = useReveal<HTMLDivElement>({ threshold: 0.25 });
 
     return (
-        <Box component="section" sx={{ py: { xs: 6, md: 10 }, width: "100%" }}>
-            <Container maxWidth="xl" disableGutters sx={{ px: { xs: 2, sm: 3, md: 6 } }}>
+        <Box
+            ref={ref}
+            component="section"
+            sx={{
+                py: { xs: 6, md: 10 },
+                width: "100%",
+                opacity: isVisible ? 1 : 0,
+                transform: isVisible ? "translateY(0)" : "translateY(60px)",
+                transition: "opacity 0.85s ease, transform 0.85s ease",
+            }}
+        >
+            <Container
+                maxWidth="xl"
+                disableGutters
+                sx={{
+                    px: { xs: 2, sm: 3, md: 6 },
+                    transition: "transform 0.9s ease, opacity 0.9s ease",
+                    transform: isVisible ? "scale(1)" : "scale(0.97)",
+                    opacity: isVisible ? 1 : 0.6,
+                }}
+            >
                 <Box
                     sx={{
                         width: "100%",
@@ -26,6 +47,9 @@ const SobreSection: React.FC<SobreSectionProps> = ({
                         boxShadow: 2,
                         mb: { xs: 4, md: 6 },
                         bgcolor: "grey.100",
+                        transition: "transform 0.9s ease, opacity 0.9s ease",
+                        transform: isVisible ? "translateY(0)" : "translateY(40px)",
+                        opacity: isVisible ? 1 : 0,
                     }}
                 >
 

@@ -1,20 +1,33 @@
 import React from "react";
-import { Box, Typography, Grid } from "@mui/material";
-import CardNoticia from "./CardNoticia";
+import { Box, Typography } from "@mui/material";
+import Grid from "@mui/material/GridLegacy";
 import CardNoticiaV2 from "./CardNoticiaV2";
+import useReveal from "../hooks/useReveal";
 
 const noticias = [
-  { id: 1, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWrXZP4d41rtKRRBSTCiHcinAyMAH_HWdpQw&s" },
-  { id: 2, titulo: "Startup cresce 200%", descricao: "Dobrou o número de usuários em 6 meses.", imagem: "https://source.unsplash.com/random/400x200?business" },
-  { id: 3, titulo: "Integração com MUI", descricao: "Estamos usando Material UI para componentes modernos e responsivos.", imagem: "https://source.unsplash.com/random/400x200?design" },
-  { id: 4, titulo: "Nova interface lançada", descricao: "A interface agora é mais intuitiva e rápida.", imagem: "https://source.unsplash.com/random/400x200?ui" },
-  { id: 5, titulo: "Expansão internacional", descricao: "Estamos chegando em novos mercados na América Latina.", imagem: "https://source.unsplash.com/random/400x200?global" },
-  { id: 6, titulo: "Parceria estratégica", descricao: "Firmamos parceria com grandes players do setor.", imagem: "https://source.unsplash.com/random/400x200?partnership" },
+  
+  { id: 1, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr_YZ720g59_3xSg1tZKwS20B6ftkDhVpJYw&s" },
+  { id: 2, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr_YZ720g59_3xSg1tZKwS20B6ftkDhVpJYw&s" },
+  { id: 3, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr_YZ720g59_3xSg1tZKwS20B6ftkDhVpJYw&s" },
+  { id: 4, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr_YZ720g59_3xSg1tZKwS20B6ftkDhVpJYw&s" },
+  { id: 5, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr_YZ720g59_3xSg1tZKwS20B6ftkDhVpJYw&s" },
+  { id: 6, titulo: "NoFire Conquista Certificação NBR 17044/2022", descricao: "NoFire conquista certificação NBR 17044/2022, garantindo a qualidade e segurança de seus produtos.", imagem: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr_YZ720g59_3xSg1tZKwS20B6ftkDhVpJYw&s" },
 ];
 
 const SecaoNoticias: React.FC = () => {
+  const { ref, isVisible } = useReveal<HTMLDivElement>({ threshold: 0.2 });
+
   return (
-    <Box sx={{ mt: 6, textAlign: "center" }}>
+    <Box
+      ref={ref}
+      sx={{
+        mt: 6,
+        textAlign: "center",
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateX(0)" : "translateX(-60px)",
+        transition: "opacity 0.85s ease, transform 0.85s ease",
+      }}
+    >
       <Typography
         variant="h3"
         sx={{
@@ -42,7 +55,7 @@ const SecaoNoticias: React.FC = () => {
             key={n.id}
             xs={12}
             sm={6}
-            md={3}
+            md={4}
             sx={{ display: "flex", justifyContent: "center" }}
           >
             <CardNoticiaV2

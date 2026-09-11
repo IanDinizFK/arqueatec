@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Autenticação local: usuários administrativos, roles e refresh tokens opacos. -->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="auth-v1-extension" author="arqueatec">
+        <preConditions onFail="HALT" onError="HALT">
+            <dbms type="postgresql"/>
+        </preConditions>
+        <sql>CREATE EXTENSION IF NOT EXISTS pgcrypto;</sql>
+        <rollback>
+            <sql>DROP EXTENSION IF EXISTS pgcrypto;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="auth-v1-tables" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <dbms type="postgresql"/>
+            <not>
+                <tableExists tableName="tb_usuarios"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tb_usuarios" remarks="Usuários administrativos locais; credenciais protegidas por BCrypt.">
+            <column name="id_usuario" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_usuarios" nullable="false"/>
+            </column>
+            <column name="ek_public_id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_usuarios_public_id"/>
+            </column>
+            <column name="ds_email" type="VARCHAR(254)" remarks="LGPD: identificador de usuário administrativo">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_usuarios_email"/>
+            </column>
+            <column name="ds_senha_hash" type="VARCHAR(100)" remarks="LGPD: credencial protegida; nunca expor">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fl_ativo" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dt_ultimo_login" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="nu_versao" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="BIGINT"/>
+            <column name="updated_by" type="BIGINT"/>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="deleted_by" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="tb_usuario_roles" remarks="Roles administrativas permitidas por usuário.">
+            <column name="id_usuario_role" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_usuario_roles" nullable="false"/>
+            </column>
+            <column name="fk_usuario_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ds_role" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="BIGINT"/>
+            <column name="updated_by" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="tb_refresh_tokens" remarks="Refresh tokens armazenados somente por hash SHA-256.">
+            <column name="id_refresh_token" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_refresh_tokens" nullable="false"/>
+            </column>
+            <column name="fk_usuario_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ek_token_hash" type="CHAR(64)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_refresh_token_hash"/>
+            </column>
+            <column name="ek_familia" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dt_expiracao" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dt_utilizado" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="dt_revogado" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="ds_motivo_revogacao" type="VARCHAR(100)"/>
+            <column name="nu_versao" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueDate="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="BIGINT"/>
+            <column name="updated_by" type="BIGINT"/>
+        </createTable>
+
+        <sql>ALTER TABLE tb_usuario_roles ADD CONSTRAINT ck_usuario_roles_role CHECK (ds_role IN ('ADMIN'));</sql>
+        <sql>COMMENT ON COLUMN tb_usuarios.ds_email IS 'LGPD: identificador de usuário administrativo';</sql>
+        <sql>COMMENT ON COLUMN tb_usuarios.ds_senha_hash IS 'LGPD: credencial protegida; nunca expor';</sql>
+        <sql>COMMENT ON COLUMN tb_refresh_tokens.ek_token_hash IS 'LGPD: hash irreversível; token em texto puro nunca é persistido';</sql>
+
+        <addForeignKeyConstraint baseTableName="tb_usuario_roles" baseColumnNames="fk_usuario_id"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_usuario_roles_usuario" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_refresh_tokens" baseColumnNames="fk_usuario_id"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_refresh_tokens_usuario" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_usuarios" baseColumnNames="created_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_usuarios_created_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_usuarios" baseColumnNames="updated_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_usuarios_updated_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_usuarios" baseColumnNames="deleted_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_usuarios_deleted_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_usuario_roles" baseColumnNames="created_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_usuario_roles_created_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_usuario_roles" baseColumnNames="updated_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_usuario_roles_updated_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_refresh_tokens" baseColumnNames="created_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_refresh_tokens_created_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="tb_refresh_tokens" baseColumnNames="updated_by"
+                                 referencedTableName="tb_usuarios" referencedColumnNames="id_usuario"
+                                 constraintName="fk_refresh_tokens_updated_by" onDelete="RESTRICT"/>
+
+        <addUniqueConstraint tableName="tb_usuario_roles" columnNames="fk_usuario_id, ds_role"
+                             constraintName="uq_usuario_roles_usuario_role"/>
+        <createIndex tableName="tb_usuario_roles" indexName="idx_usuario_roles_usuario">
+            <column name="fk_usuario_id"/>
+        </createIndex>
+        <createIndex tableName="tb_refresh_tokens" indexName="idx_refresh_tokens_usuario">
+            <column name="fk_usuario_id"/>
+        </createIndex>
+        <createIndex tableName="tb_refresh_tokens" indexName="idx_refresh_tokens_familia">
+            <column name="ek_familia"/>
+        </createIndex>
+        <createIndex tableName="tb_refresh_tokens" indexName="idx_refresh_tokens_expiracao">
+            <column name="dt_expiracao"/>
+        </createIndex>
+        <createIndex tableName="tb_usuario_roles" indexName="idx_usuario_roles_created_by">
+            <column name="created_by"/>
+        </createIndex>
+        <createIndex tableName="tb_usuario_roles" indexName="idx_usuario_roles_updated_by">
+            <column name="updated_by"/>
+        </createIndex>
+        <createIndex tableName="tb_refresh_tokens" indexName="idx_refresh_tokens_created_by">
+            <column name="created_by"/>
+        </createIndex>
+        <createIndex tableName="tb_refresh_tokens" indexName="idx_refresh_tokens_updated_by">
+            <column name="updated_by"/>
+        </createIndex>
+
+        <rollback>
+            <dropTable tableName="tb_refresh_tokens" cascadeConstraints="true"/>
+            <dropTable tableName="tb_usuario_roles" cascadeConstraints="true"/>
+            <dropTable tableName="tb_usuarios" cascadeConstraints="true"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

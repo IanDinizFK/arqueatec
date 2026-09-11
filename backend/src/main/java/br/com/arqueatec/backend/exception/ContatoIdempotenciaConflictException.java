@@ -1,0 +1,1 @@
+package br.com.arqueatec.backend.exception; public final class ContatoIdempotenciaConflictException extends ConflictException { public ContatoIdempotenciaConflictException(){super("CONTACT_IDEMPOTENCY_CONFLICT","A chave de idempotência já foi usada por outra solicitação.");} }

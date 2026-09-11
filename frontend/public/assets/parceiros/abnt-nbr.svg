@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none">
+  <!-- Selo Escudo e Chama Técnica -->
+  <g transform="translate(8, 8)">
+    <!-- Escudo externo -->
+    <path d="M 24 4 L 42 10 C 42 26 34 38 24 44 C 14 38 6 26 6 10 Z" fill="#0f172a" stroke="#0284c7" stroke-width="2"/>
+    <!-- Foguinho bloqueado / seguro -->
+    <path d="M 24 16 C 26 21 29 23 29 27 C 29 31 26 34 24 34 C 22 34 19 31 19 27 C 19 23 22 21 24 16 Z" fill="#38bdf8"/>
+    <circle cx="24" cy="38" r="2.5" fill="#22c55e"/>
+  </g>
+  <!-- Tipografia ABNT -->
+  <text x="64" y="24" font-family="'Inter', -apple-system, sans-serif" font-weight="900" font-size="14" fill="#0f172a" letterSpacing="0.04em">
+    ABNT NBR 17044
+  </text>
+  <text x="64" y="39" font-family="'Inter', -apple-system, sans-serif" font-weight="700" font-size="9" fill="#059669" letterSpacing="0.02em">
+    EFICÁCIA COMPROVADA : 2022
+  </text>
+  <text x="64" y="52" font-family="'Inter', -apple-system, sans-serif" font-weight="500" font-size="8" fill="#64748b">
+    Homologação Antichamas
+  </text>
+</svg>

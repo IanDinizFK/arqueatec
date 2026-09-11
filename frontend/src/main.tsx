@@ -1,10 +1,10 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
 import { ThemeProvider, CssBaseline, GlobalStyles } from "@mui/material";
 import theme from "./theme";
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -32,9 +32,23 @@ createRoot(document.getElementById('root')!).render(
             margin: "0 auto",
             padding: "0 16px",
           },
+          /* Foco visível obrigatório em elementos interativos (AC-003) */
+          ":focus-visible": {
+            outline: "2px solid #1976d2",
+            outlineOffset: "2px",
+          },
+          /* Redução de movimento respeitando preferência do usuário (AC-006) */
+          "@media (prefers-reduced-motion: reduce)": {
+            "*, *::before, *::after": {
+              animationDuration: "0.01ms !important",
+              animationIterationCount: "1 !important",
+              transitionDuration: "0.01ms !important",
+              scrollBehavior: "auto !important",
+            },
+          },
         }}
       />
       <App />
     </ThemeProvider>
-  </StrictMode>,
-)
+  </StrictMode>
+);

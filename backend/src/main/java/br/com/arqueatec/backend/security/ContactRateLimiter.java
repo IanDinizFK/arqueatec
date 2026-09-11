@@ -1,0 +1,8 @@
+package br.com.arqueatec.backend.security;
+import br.com.arqueatec.backend.config.ContatoProperties; import br.com.arqueatec.backend.exception.ContatoRateLimitException; import br.com.arqueatec.backend.observability.OperationalMetrics; import org.springframework.stereotype.Component; import java.time.*; import java.util.*; import java.util.concurrent.ConcurrentHashMap; import java.nio.charset.StandardCharsets; import java.security.*; import java.util.HexFormat;
+@Component public class ContactRateLimiter { private final Map<String,Deque<Instant>> attempts=new ConcurrentHashMap<>(); private final ContatoProperties properties; private final Clock clock; private final OperationalMetrics metrics;
+ public ContactRateLimiter(ContatoProperties p,Clock c,OperationalMetrics metrics){properties=p;clock=c;this.metrics=metrics;}
+ public synchronized void consumir(String origem){String key=hash(origem);Instant now=clock.instant(),cut=now.minus(properties.rateLimitWindow());attempts.values().forEach(q->{while(!q.isEmpty()&&!q.peekFirst().isAfter(cut))q.removeFirst();});attempts.entrySet().removeIf(e->e.getValue().isEmpty());Deque<Instant> q=attempts.computeIfAbsent(key,k->new ArrayDeque<>());if(q.size()>=properties.maxAttempts()){metrics.contactRateLimited();throw new ContatoRateLimitException();}q.addLast(now);}
+ public synchronized void devolver(String origem){Deque<Instant> q=attempts.get(hash(origem));if(q!=null&&!q.isEmpty())q.removeLast();}
+ private static String hash(String origem){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((origem==null?"unknown":origem).getBytes(StandardCharsets.UTF_8)));}catch(NoSuchAlgorithmException exception){throw new IllegalStateException("SHA-256 indisponível",exception);}}
+}
