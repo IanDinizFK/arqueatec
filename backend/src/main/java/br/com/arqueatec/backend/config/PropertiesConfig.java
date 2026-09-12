@@ -5,6 +5,6 @@ import org.springframework.context.annotation.Configuration;
 
 /** Registra propriedades tipadas da aplicação no contexto Spring. */
 @Configuration
-@EnableConfigurationProperties(ApiProperties.class)
+@EnableConfigurationProperties({ApiProperties.class, QueimadasProperties.class})
 public class PropertiesConfig {
 }

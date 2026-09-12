@@ -8,8 +8,8 @@ import java.util.*;
 public class SolicitacaoContato {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) @Column(name="id_solicitacao_contato") private Long id;
  @Column(name="ek_protocolo",nullable=false,unique=true,updatable=false) private UUID protocolo;
- @Column(name="ek_idempotencia_hash",nullable=false,unique=true,columnDefinition="char(64)") private String idempotenciaHash;
- @Column(name="ek_payload_hash",nullable=false,columnDefinition="char(64)") private String payloadHash;
+ @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.CHAR) @Column(name="ek_idempotencia_hash",nullable=false,unique=true,length=64) private String idempotenciaHash;
+ @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.CHAR) @Column(name="ek_payload_hash",nullable=false,length=64) private String payloadHash;
  @Column(name="ds_nome",length=100) private String nome;
  @Column(name="ds_sobrenome",length=100) private String sobrenome;
  @Column(name="ds_localizacao",length=150) private String localizacao;

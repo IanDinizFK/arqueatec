@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -127,11 +128,143 @@ class QueimadasDomainTest {
 	}
 
 	@Test
+	void deveValidarENormalizarCodigosTerritoriais() {
+		assertThat(TipoTerritorio.BRASIL.validarENormalizarCodigo("BR")).isEqualTo("BR");
+		assertThat(TipoTerritorio.BRASIL.validarENormalizarCodigo(" br ")).isEqualTo("BR");
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				TipoTerritorio.BRASIL.validarENormalizarCodigo("BRASIL"));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				TipoTerritorio.BRASIL.validarENormalizarCodigo("25"));
+
+		assertThat(TipoTerritorio.ESTADO.validarENormalizarCodigo("25")).isEqualTo("25");
+		assertThat(TipoTerritorio.ESTADO.validarENormalizarCodigo(" 11 ")).isEqualTo("11");
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				TipoTerritorio.ESTADO.validarENormalizarCodigo("PB"));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				TipoTerritorio.ESTADO.validarENormalizarCodigo("250"));
+
+		assertThat(TipoTerritorio.MUNICIPIO.validarENormalizarCodigo("2507507")).isEqualTo("2507507");
+		assertThat(TipoTerritorio.MUNICIPIO.validarENormalizarCodigo(" 2507507 ")).isEqualTo("2507507");
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				TipoTerritorio.MUNICIPIO.validarENormalizarCodigo("250750"));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				TipoTerritorio.MUNICIPIO.validarENormalizarCodigo("25075071"));
+	}
+
+	@Test
+	void deveCriarFocoQueimadaComPrecisaoExataSemArredondamento() {
+		FonteQueimada fonte = fonte("INPE");
+		LoteQueimada lote = lotePublicado(fonte);
+		BigDecimal lat = new BigDecimal("-7.115321");
+		BigDecimal lon = new BigDecimal("-34.861005");
+		String hash = "b".repeat(64);
+
+		FocoQueimada foco = FocoQueimada.criar(lote, "ORIG-100", hash, INICIO, "AQUA_M-T",
+				"25", "2507507", "Paraíba", "João Pessoa", "Caatinga", lat, lon,
+				12, new BigDecimal("0.5000"), new BigDecimal("0.850000"), new BigDecimal("25.4000"));
+
+		assertThat(foco.getLatitude()).isSameAs(lat);
+		assertThat(foco.getLongitude()).isSameAs(lon);
+		assertThat(foco.getChaveDeduplicacao()).isEqualTo(hash);
+		assertThat(foco.getIdOrigem()).isEqualTo("ORIG-100");
+		assertThat(foco.getEstadoIbge()).isEqualTo("25");
+		assertThat(foco.getMunicipioIbge()).isEqualTo("2507507");
+		assertThat(foco.getDiasSemChuva()).isEqualTo(12);
+
+		// Nulos ambientais válidos
+		FocoQueimada focoSemMetricas = FocoQueimada.criar(lote, null, hash, INICIO, "AQUA_M-T",
+				"25", "2507507", "Paraíba", "João Pessoa", null, lat, lon,
+				null, null, null, null, 1L);
+		assertThat(focoSemMetricas.getDiasSemChuva()).isNull();
+		assertThat(focoSemMetricas.getPrecipitacao()).isNull();
+		assertThat(focoSemMetricas.getRiscoFogo()).isNull();
+		assertThat(focoSemMetricas.getFrp()).isNull();
+		assertThat(focoSemMetricas.getCriadoPor()).isEqualTo(1L);
+
+		// Validações de limites e valores negativos
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				FocoQueimada.criar(lote, null, hash, INICIO, "SAT", "25", "2507507", "PB", "JP", null,
+						new BigDecimal("90.000001"), lon, null, null, null, null));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				FocoQueimada.criar(lote, null, hash, INICIO, "SAT", "25", "2507507", "PB", "JP", null,
+						lat, new BigDecimal("-180.000001"), null, null, null, null));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				FocoQueimada.criar(lote, null, hash, INICIO, "SAT", "25", "2507507", "PB", "JP", null,
+						lat, lon, -1, null, null, null));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				FocoQueimada.criar(lote, null, hash, INICIO, "SAT", "25", "2507507", "PB", "JP", null,
+						lat, lon, null, new BigDecimal("-0.01"), null, null));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				FocoQueimada.criar(lote, null, "invalido", INICIO, "SAT", "25", "2507507", "PB", "JP", null,
+						lat, lon, null, null, null, null));
+	}
+
+	@Test
+	void deveCriarEAtualizarAgregadoDiario() {
+		FonteQueimada fonte = fonte("INPE");
+		LoteQueimada lote = lotePublicado(fonte);
+		LocalDate hoje = LocalDate.of(2026, 1, 1);
+
+		AgregadoDiarioQueimada agregado = AgregadoDiarioQueimada.criar(
+				lote, TipoTerritorio.ESTADO, "25", hoje, 10,
+				new BigDecimal("7.500000"), 10, new BigDecimal("120.0000"), 8,
+				new BigDecimal("2.5000"), 10, 50, 10);
+
+		assertThat(agregado.getTipoTerritorio()).isEqualTo(TipoTerritorio.ESTADO);
+		assertThat(agregado.getTerritorioIbge()).isEqualTo("25");
+		assertThat(agregado.getFocos()).isEqualTo(10);
+		assertThat(agregado.getSomaRisco()).isEqualByComparingTo("7.5");
+
+		agregado.atualizarAgregados(lote, 15, new BigDecimal("11.250000"), 15,
+				new BigDecimal("180.0000"), 12, new BigDecimal("3.0000"), 15,
+				75, 15, 9L);
+		assertThat(agregado.getFocos()).isEqualTo(15);
+		assertThat(agregado.getAtualizadoPor()).isEqualTo(9L);
+
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				agregado.atualizarAgregados(lote, -1, BigDecimal.ZERO, 0,
+						BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, 0, 0, 9L));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				agregado.atualizarAgregados(lote, 0, new BigDecimal("-1.0"), 0,
+						BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, 0, 0, 9L));
+	}
+
+	@Test
+	void deveCriarEAtualizarAreaMensal() {
+		FonteQueimada fonte = fonte("MAPBIOMAS");
+		LoteQueimada lote = lotePublicado(fonte);
+		LocalDate competencia = LocalDate.of(2026, 8, 1);
+
+		AreaMensalQueimada area = AreaMensalQueimada.criar(
+				lote, TipoTerritorio.MUNICIPIO, "2507507", competencia, new BigDecimal("1603.0200"));
+
+		assertThat(area.getTipoTerritorio()).isEqualTo(TipoTerritorio.MUNICIPIO);
+		assertThat(area.getTerritorioIbge()).isEqualTo("2507507");
+		assertThat(area.getCompetencia()).isEqualTo(competencia);
+		assertThat(area.getAreaHectares()).isEqualByComparingTo("1603.02");
+
+		area.atualizarAreaHectares(lote, new BigDecimal("1750.5000"), 8L);
+		assertThat(area.getAreaHectares()).isEqualByComparingTo("1750.5");
+		assertThat(area.getAtualizadoPor()).isEqualTo(8L);
+
+		// Deve rejeitar competência que não seja dia 1 do mês
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				AreaMensalQueimada.criar(lote, TipoTerritorio.MUNICIPIO, "2507507",
+						LocalDate.of(2026, 8, 15), new BigDecimal("100.0000")));
+		// Deve rejeitar hectares negativos
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				area.atualizarAreaHectares(lote, new BigDecimal("-0.01"), 8L));
+	}
+
+	@Test
 	void deveMapearTabelasColunasRelacionamentosLazyEEnums() throws Exception {
 		assertThat(FonteQueimada.class.getAnnotation(Entity.class)).isNotNull();
 		assertThat(FonteQueimada.class.getAnnotation(Table.class).name()).isEqualTo("tb_queimadas_fontes");
 		assertThat(LoteQueimada.class.getAnnotation(Table.class).name()).isEqualTo("tb_queimadas_lotes");
 		assertThat(RetratoQueimada.class.getAnnotation(Table.class).name()).isEqualTo("tb_queimadas_retratos");
+		assertThat(FocoQueimada.class.getAnnotation(Table.class).name()).isEqualTo("tb_queimadas_focos");
+		assertThat(AgregadoDiarioQueimada.class.getAnnotation(Table.class).name()).isEqualTo("tb_queimadas_agregados_diarios");
+		assertThat(AreaMensalQueimada.class.getAnnotation(Table.class).name()).isEqualTo("tb_queimadas_areas_mensais");
 
 		assertColumn(FonteQueimada.class, "id", "id_fonte", true);
 		assertColumn(FonteQueimada.class, "codigo", "ek_codigo", false);
@@ -147,20 +280,63 @@ class QueimadasDomainTest {
 		assertColumn(RetratoQueimada.class, "ultimaTentativa", "dt_ultima_tentativa", false);
 		assertColumn(RetratoQueimada.class, "ultimoErroCodigo", "ds_ultimo_erro_codigo", true);
 
+		assertColumn(FocoQueimada.class, "id", "id_foco", true);
+		assertColumn(FocoQueimada.class, "chaveDeduplicacao", "ek_chave_deduplicacao", false);
+		assertColumn(FocoQueimada.class, "deteccaoGmt", "dt_deteccao_gmt", false);
+		assertColumn(FocoQueimada.class, "satelite", "ds_satelite", false);
+		assertColumn(FocoQueimada.class, "estadoIbge", "ek_estado_ibge", false);
+		assertColumn(FocoQueimada.class, "municipioIbge", "ek_municipio_ibge", false);
+		assertColumn(FocoQueimada.class, "latitude", "nu_latitude", false);
+		assertColumn(FocoQueimada.class, "longitude", "nu_longitude", false);
+		assertColumn(FocoQueimada.class, "diasSemChuva", "nu_dias_sem_chuva", true);
+		assertColumn(FocoQueimada.class, "precipitacao", "nu_precipitacao", true);
+		assertColumn(FocoQueimada.class, "riscoFogo", "nu_risco_fogo", true);
+		assertColumn(FocoQueimada.class, "frp", "nu_frp", true);
+
+		assertColumn(AgregadoDiarioQueimada.class, "id", "id_agregado", true);
+		assertColumn(AgregadoDiarioQueimada.class, "tipoTerritorio", "ds_tipo_territorio", false);
+		assertColumn(AgregadoDiarioQueimada.class, "territorioIbge", "ek_territorio_ibge", false);
+		assertColumn(AgregadoDiarioQueimada.class, "dataReferencia", "dt_referencia", false);
+		assertColumn(AgregadoDiarioQueimada.class, "focos", "nu_focos", false);
+		assertColumn(AgregadoDiarioQueimada.class, "somaRisco", "nu_soma_risco", false);
+
+		assertColumn(AreaMensalQueimada.class, "id", "id_area_mensal", true);
+		assertColumn(AreaMensalQueimada.class, "tipoTerritorio", "ds_tipo_territorio", false);
+		assertColumn(AreaMensalQueimada.class, "territorioIbge", "ek_territorio_ibge", false);
+		assertColumn(AreaMensalQueimada.class, "competencia", "dt_competencia", false);
+		assertColumn(AreaMensalQueimada.class, "areaHectares", "nu_area_hectares", false);
+
 		assertLazyRelation(LoteQueimada.class, "fonte", "fk_fonte_id", false);
 		assertLazyRelation(RetratoQueimada.class, "fonte", "fk_fonte_id", false);
 		assertLazyRelation(RetratoQueimada.class, "loteValido", "fk_lote_valido_id", true);
+		assertLazyRelation(FocoQueimada.class, "lote", "fk_lote_id", false);
+		assertLazyRelation(AgregadoDiarioQueimada.class, "loteAtualizacao", "fk_lote_atualizacao_id", false);
+		assertLazyRelation(AreaMensalQueimada.class, "lote", "fk_lote_id", false);
+
 		assertThat(LoteQueimada.class.getDeclaredField("status").getAnnotation(Enumerated.class).value())
 				.isEqualTo(EnumType.STRING);
 		assertThat(RetratoQueimada.class.getDeclaredField("estado").getAnnotation(Enumerated.class).value())
 				.isEqualTo(EnumType.STRING);
+		assertThat(AgregadoDiarioQueimada.class.getDeclaredField("tipoTerritorio").getAnnotation(Enumerated.class).value())
+				.isEqualTo(EnumType.STRING);
+		assertThat(AreaMensalQueimada.class.getDeclaredField("tipoTerritorio").getAnnotation(Enumerated.class).value())
+				.isEqualTo(EnumType.STRING);
+
 		assertThat(LoteQueimada.class.getDeclaredField("inicio").getType()).isEqualTo(Instant.class);
 		assertThat(RetratoQueimada.class.getDeclaredField("ultimaTentativa").getType()).isEqualTo(Instant.class);
+		assertThat(FocoQueimada.class.getDeclaredField("deteccaoGmt").getType()).isEqualTo(Instant.class);
+
 		assertThat(Arrays.stream(FonteQueimada.class.getMethods())
 				.filter(metodo -> metodo.getName().startsWith("set")).toList()).isEmpty();
 		assertThat(Arrays.stream(LoteQueimada.class.getMethods())
 				.filter(metodo -> metodo.getName().startsWith("set")).toList()).isEmpty();
 		assertThat(Arrays.stream(RetratoQueimada.class.getMethods())
+				.filter(metodo -> metodo.getName().startsWith("set")).toList()).isEmpty();
+		assertThat(Arrays.stream(FocoQueimada.class.getMethods())
+				.filter(metodo -> metodo.getName().startsWith("set")).toList()).isEmpty();
+		assertThat(Arrays.stream(AgregadoDiarioQueimada.class.getMethods())
+				.filter(metodo -> metodo.getName().startsWith("set")).toList()).isEmpty();
+		assertThat(Arrays.stream(AreaMensalQueimada.class.getMethods())
 				.filter(metodo -> metodo.getName().startsWith("set")).toList()).isEmpty();
 	}
 

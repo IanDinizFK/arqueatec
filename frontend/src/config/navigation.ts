@@ -33,6 +33,12 @@ export const MAIN_NAVIGATION_ITEMS: readonly NavigationItem[] = [
     description: "Casos de sucesso, evidências e aplicações práticas",
   },
   {
+    label: "QueimadasR",
+    path: "/queimadas",
+    status: "published",
+    description: "Painel analítico e territorial de monitoramento de queimadas",
+  },
+  {
     label: "Fale com a Arqueatec",
     path: "/fale-com-a-arqueatec",
     status: "published",

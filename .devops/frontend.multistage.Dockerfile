@@ -22,7 +22,7 @@ FROM nginx:alpine
 # Copia os arquivos gerados no build para a pasta pública do Nginx
 COPY --from=builder /app/dist /usr/share/nginx/html/
 
-# Copia a configuração SPA do Nginx
+# Copia a configuração SPA do Nginx no mesmo nível
 COPY nginx-react.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

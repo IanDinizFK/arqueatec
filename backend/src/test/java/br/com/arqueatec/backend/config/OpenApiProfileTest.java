@@ -78,6 +78,14 @@ class OpenApiProfileTestConfiguration {
 	@Bean EmailOutboxRepository emailOutboxRepository() { return mock(EmailOutboxRepository.class); }
 	@Bean SolicitacaoContatoRepository solicitacaoContatoRepository() { return mock(SolicitacaoContatoRepository.class); }
 	@Bean JavaMailSender javaMailSender() { return mock(JavaMailSender.class); }
+	@Bean br.com.arqueatec.backend.repository.AuditoriaRepository auditoriaRepository() { return mock(br.com.arqueatec.backend.repository.AuditoriaRepository.class); }
+	@Bean org.springframework.jdbc.core.JdbcTemplate jdbcTemplate() { return mock(org.springframework.jdbc.core.JdbcTemplate.class); }
+	@Bean br.com.arqueatec.backend.repository.queimadas.AgregadoDiarioQueimadaRepository agregadoDiarioQueimadaRepository() { return mock(br.com.arqueatec.backend.repository.queimadas.AgregadoDiarioQueimadaRepository.class); }
+	@Bean br.com.arqueatec.backend.repository.queimadas.AreaMensalQueimadaRepository areaMensalQueimadaRepository() { return mock(br.com.arqueatec.backend.repository.queimadas.AreaMensalQueimadaRepository.class); }
+	@Bean br.com.arqueatec.backend.repository.queimadas.FocoQueimadaRepository focoQueimadaRepository() { return mock(br.com.arqueatec.backend.repository.queimadas.FocoQueimadaRepository.class); }
+	@Bean br.com.arqueatec.backend.repository.queimadas.FonteQueimadaRepository fonteQueimadaRepository() { return mock(br.com.arqueatec.backend.repository.queimadas.FonteQueimadaRepository.class); }
+	@Bean br.com.arqueatec.backend.repository.queimadas.LoteQueimadaRepository loteQueimadaRepository() { return mock(br.com.arqueatec.backend.repository.queimadas.LoteQueimadaRepository.class); }
+	@Bean br.com.arqueatec.backend.repository.queimadas.RetratoQueimadaRepository retratoQueimadaRepository() { return mock(br.com.arqueatec.backend.repository.queimadas.RetratoQueimadaRepository.class); }
 }
 
 @SpringBootTest(

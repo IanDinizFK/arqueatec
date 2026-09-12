@@ -10,4 +10,8 @@ public class ResourceNotFoundException extends BusinessException {
 	public ResourceNotFoundException(String resourceName, Object resourceId) {
 		this("Recurso " + resourceName + " não encontrado.");
 	}
+
+	protected ResourceNotFoundException(String code, String message, boolean customCode) {
+		super(code, message);
+	}
 }

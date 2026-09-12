@@ -17,6 +17,7 @@ arqueatec:
     environment: homolog
     cors-allowed-origins:
       - https://homolog.arqueatec.com.br
+      - https://arqueatec.com.br
     documentation-enabled: true
 
 springdoc:

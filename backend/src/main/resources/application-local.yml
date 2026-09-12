@@ -19,6 +19,8 @@ arqueatec:
     environment: local
     cors-allowed-origins:
       - http://localhost:5173
+      - https://homolog.arqueatec.com.br
+      - https://arqueatec.com.br
     documentation-enabled: true
 
 springdoc:

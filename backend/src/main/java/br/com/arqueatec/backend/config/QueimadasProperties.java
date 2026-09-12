@@ -31,6 +31,15 @@ public record QueimadasProperties(
 		@Valid @NotNull RateLimitProperties rateLimit) {
 
 	public QueimadasProperties {
+		if (inpe == null) inpe = new FonteProperties("https://dataserver-coids.inpe.br/queimadas", List.of("dataserver-coids.inpe.br"));
+		if (mapbiomas == null) mapbiomas = new FonteProperties("https://brasil.mapbiomas.org", List.of("brasil.mapbiomas.org"));
+		if (scheduler == null) scheduler = new SchedulerProperties("0 30 10 * * *", "America/Sao_Paulo");
+		if (http == null) http = new HttpProperties(Duration.ofSeconds(10), Duration.ofSeconds(30), 3, Duration.ofSeconds(5));
+		if (retention == null) retention = new RetentionProperties(Period.ofMonths(24), 500);
+		if (cache == null) cache = new CacheProperties(Duration.ofHours(24), DataSize.ofMegabytes(64).toBytes());
+		if (limits == null) limits = new LimitsProperties(2000, DataSize.ofMegabytes(1), DataSize.ofKilobytes(256), 14);
+		if (rateLimit == null) rateLimit = new RateLimitProperties(120, Duration.ofMinutes(1), false);
+
 		Objects.requireNonNull(inpe, "inpe");
 		Objects.requireNonNull(mapbiomas, "mapbiomas");
 		Objects.requireNonNull(scheduler, "scheduler");
@@ -39,6 +48,19 @@ public record QueimadasProperties(
 		Objects.requireNonNull(cache, "cache");
 		Objects.requireNonNull(limits, "limits");
 		Objects.requireNonNull(rateLimit, "rateLimit");
+	}
+
+	public static QueimadasProperties padrao() {
+		return new QueimadasProperties(
+				new FonteProperties("https://dataserver-coids.inpe.br/queimadas", List.of("dataserver-coids.inpe.br")),
+				new FonteProperties("https://brasil.mapbiomas.org", List.of("brasil.mapbiomas.org")),
+				new SchedulerProperties("0 30 10 * * *", "America/Sao_Paulo"),
+				new HttpProperties(Duration.ofSeconds(10), Duration.ofSeconds(30), 3, Duration.ofSeconds(5)),
+				new RetentionProperties(Period.ofMonths(24), 500),
+				new CacheProperties(Duration.ofHours(24), DataSize.ofMegabytes(64).toBytes()),
+				new LimitsProperties(2000, DataSize.ofMegabytes(1), DataSize.ofKilobytes(256), 14),
+				new RateLimitProperties(120, Duration.ofMinutes(1), false)
+		);
 	}
 
 	/** Endpoint HTTPS cujo host deve estar explicitamente allowlisted. */

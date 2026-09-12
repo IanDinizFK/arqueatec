@@ -1,13 +1,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import App from "./App.tsx";
 import { ThemeProvider, CssBaseline, GlobalStyles } from "@mui/material";
 import theme from "./theme";
+import { queryClient } from "./features/queimadas/api/query-client";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
       <GlobalStyles
         styles={{
           "html, body, #root": { height: "100%" },
@@ -50,5 +53,6 @@ createRoot(document.getElementById("root")!).render(
       />
       <App />
     </ThemeProvider>
+    </QueryClientProvider>
   </StrictMode>
 );

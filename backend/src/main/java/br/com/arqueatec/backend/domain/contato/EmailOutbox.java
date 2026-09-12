@@ -3,7 +3,7 @@ import jakarta.persistence.*; import java.time.*;
 @Entity @Table(name="tb_email_outbox") public class EmailOutbox {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) @Column(name="id_email_outbox") private Long id;
  @OneToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="fk_solicitacao_contato_id",nullable=false,unique=true) private SolicitacaoContato solicitacao;
- @Enumerated(EnumType.STRING) @Column(name="ds_status",nullable=false,length=20) private StatusEmail status; @Column(name="nu_tentativas",nullable=false) private int tentativas;
+ @Enumerated(EnumType.STRING) @Column(name="ds_status",nullable=false,length=20) private StatusEmail status; @Column(name="nu_tentativas",nullable=false) private short tentativas;
  @Column(name="dt_proxima_tentativa",nullable=false) private Instant proximaTentativa; @Column(name="dt_bloqueado_ate") private Instant bloqueadoAte; @Column(name="dt_enviado") private Instant enviadoEm;
  @Column(name="ds_ultimo_erro_codigo",length=80) private String ultimoErroCodigo; @Version @Column(name="nu_versao",nullable=false) private Long versao;
  @Column(name="created_at",nullable=false) private Instant criadoEm; @Column(name="updated_at",nullable=false) private Instant atualizadoEm;

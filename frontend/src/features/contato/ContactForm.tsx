@@ -30,6 +30,8 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { CONTACT_INFO } from "../../config/navigation";
 
+import type { SelectChangeEvent } from "@mui/material/Select";
+
 export interface ContactFormData {
   nome: string;
   sobrenome: string;
@@ -56,7 +58,7 @@ const INITIAL_FORM_STATE: ContactFormData = {
   consentimento: false,
 };
 
-export const SOLICITANTE_OPTIONS = [
+const SOLICITANTE_OPTIONS = [
   "Produtor",
   "Revenda / Distribuidor",
   "Cooperativa / Agroindústria",
@@ -66,7 +68,7 @@ export const SOLICITANTE_OPTIONS = [
   "Outro",
 ];
 
-export const MOTIVO_OPTIONS = [
+const MOTIVO_OPTIONS = [
   { id: "Compra", label: "Compra" },
   { id: "Revenda", label: "Revenda" },
   { id: "Duvidas", label: "Dúvidas sobre produtos" },
@@ -74,7 +76,7 @@ export const MOTIVO_OPTIONS = [
   { id: "Pesquisa", label: "Pesquisa acadêmica" },
 ];
 
-export const PRODUTO_OPTIONS = [
+const PRODUTO_OPTIONS = [
   { id: "NoFire Nanobiogel", label: "NoFire Nanobiogel" },
 ];
 
@@ -126,7 +128,7 @@ export const ContactForm: React.FC = () => {
     }
   };
 
-  const handleSelectChange = (e: any) => {
+  const handleSelectChange = (e: SelectChangeEvent<string>) => {
     setFormData((prev) => ({ ...prev, solicitante: e.target.value }));
     if (errors.solicitante) {
       setErrors((prev) => ({ ...prev, solicitante: "" }));

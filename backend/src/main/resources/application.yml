@@ -79,6 +79,9 @@ arqueatec:
     mail-to: ${ARQUEATEC_MAIL_CONTACT_TO:}
     privacy-email: ${ARQUEATEC_PRIVACY_EMAIL:}
   queimadas:
+    bootstrap:
+      enabled: ${ARQUEATEC_QUEIMADAS_BOOTSTRAP_ENABLED:true}
+      history-days: ${ARQUEATEC_QUEIMADAS_BOOTSTRAP_HISTORY_DAYS:365}
     inpe:
       base-url: "${ARQUEATEC_QUEIMADAS_INPE_URL:https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/}"
       allowed-hosts:
@@ -127,7 +130,7 @@ management:
         liveness:
           include: livenessState
         readiness:
-          include: readinessState,db,imageStorage
+          include: readinessState,db,imageStorage,queimadas
   health:
     livenessstate:
       enabled: true

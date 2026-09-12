@@ -39,17 +39,21 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder,
 			JwtAuthenticationConverter jwtAuthenticationConverter,
 			ApiAuthenticationEntryPoint authenticationEntryPoint,
-			ApiAccessDeniedHandler accessDeniedHandler) throws Exception {
+			ApiAccessDeniedHandler accessDeniedHandler,
+			QueimadasRateLimiter queimadasRateLimiter) throws Exception {
 		http
+				.cors(org.springframework.security.config.Customizer.withDefaults())
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.exceptionHandling(exceptions -> exceptions
 						.authenticationEntryPoint(authenticationEntryPoint)
 						.accessDeniedHandler(accessDeniedHandler))
+				.addFilterBefore(queimadasRateLimiter, org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/public/imagens/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/public/noticias/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/v1/public/queimadas/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/v1/public/contatos").permitAll()
 						.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()

@@ -1,0 +1,12 @@
+node_modules
+.git
+.gitignore
+.specs
+.agent
+.agents
+.claude
+.ditec
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

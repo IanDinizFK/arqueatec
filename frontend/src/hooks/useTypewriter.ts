@@ -48,11 +48,10 @@ export function useTypewriter(
       return;
     }
 
-    let timeoutId: ReturnType<typeof setTimeout>;
     let intervalId: ReturnType<typeof setInterval>;
     let charIndex = 0;
 
-    timeoutId = setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       setIsTyping(true);
       intervalId = setInterval(() => {
         charIndex++;

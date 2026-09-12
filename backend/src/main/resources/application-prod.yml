@@ -17,6 +17,7 @@ arqueatec:
     environment: prod
     cors-allowed-origins:
       - https://arqueatec.com.br
+      - https://homolog.arqueatec.com.br
     documentation-enabled: false
 
 springdoc:
@@ -24,3 +25,12 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+management:
+  server:
+    port: ${ARQUEATEC_MANAGEMENT_PORT:8081}
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

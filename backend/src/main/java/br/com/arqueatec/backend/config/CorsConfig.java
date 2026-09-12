@@ -15,7 +15,8 @@ import java.util.List;
 public class CorsConfig implements WebMvcConfigurer {
 
 	private static final List<String> ALLOWED_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
-	private static final List<String> ALLOWED_HEADERS = List.of("Authorization", "Content-Type", "X-Correlation-Id");
+	private static final List<String> ALLOWED_HEADERS = List.of(
+			"Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "X-Correlation-Id");
 	private final ApiProperties apiProperties;
 
 	public CorsConfig(ApiProperties apiProperties) {

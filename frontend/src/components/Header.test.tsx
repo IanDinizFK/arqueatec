@@ -82,4 +82,18 @@ describe("Header component", () => {
 
     await user.click(closeButton);
   });
+
+  it("deve indicar a rota ativa com aria-current='page' ao navegar para '/queimadas'", () => {
+    render(
+      <MemoryRouter initialEntries={["/queimadas"]}>
+        <Header />
+      </MemoryRouter>
+    );
+
+    const queimadasLinks = screen.getAllByRole("link", { name: /queimadasr/i });
+    const hasAriaCurrent = queimadasLinks.some(
+      (link) => link.getAttribute("aria-current") === "page"
+    );
+    expect(hasAriaCurrent).toBe(true);
+  });
 });

@@ -2,16 +2,16 @@ import { describe, it, expect } from "vitest";
 import { MAIN_NAVIGATION_ITEMS, CONTACT_INFO } from "./navigation";
 
 describe("MAIN_NAVIGATION_ITEMS", () => {
-  it("deve conter exatamente os cinco destinos principais definidos na spec", () => {
-    expect(MAIN_NAVIGATION_ITEMS).toHaveLength(5);
+  it("deve conter os destinos principais definidos na arquitetura institucional e QueimadasR", () => {
+    expect(MAIN_NAVIGATION_ITEMS).toHaveLength(6);
   });
 
   it("deve ter caminhos e rótulos válidos e sem duplicatas", () => {
     const paths = MAIN_NAVIGATION_ITEMS.map((item) => item.path);
     const labels = MAIN_NAVIGATION_ITEMS.map((item) => item.label);
 
-    expect(new Set(paths).size).toBe(5);
-    expect(new Set(labels).size).toBe(5);
+    expect(new Set(paths).size).toBe(6);
+    expect(new Set(labels).size).toBe(6);
 
     for (const item of MAIN_NAVIGATION_ITEMS) {
       expect(item.label.trim().length).toBeGreaterThan(0);
@@ -20,13 +20,14 @@ describe("MAIN_NAVIGATION_ITEMS", () => {
     }
   });
 
-  it("deve conter as rotas esperadas pela especificação", () => {
+  it("deve conter as rotas esperadas pelas especificações", () => {
     const paths = MAIN_NAVIGATION_ITEMS.map((item) => item.path);
     expect(paths).toEqual([
       "/home",
       "/quem-somos",
       "/tecnologia-exclusiva",
       "/resultados-em-campo",
+      "/queimadas",
       "/fale-com-a-arqueatec",
     ]);
   });

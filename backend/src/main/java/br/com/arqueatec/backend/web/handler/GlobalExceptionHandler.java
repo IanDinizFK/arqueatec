@@ -17,6 +17,9 @@ import br.com.arqueatec.backend.exception.ImageTypeUnsupportedException;
 import br.com.arqueatec.backend.exception.NoticiaEstadoInvalidoException;
 import br.com.arqueatec.backend.exception.NoticiaImagemInvalidaException;
 import br.com.arqueatec.backend.exception.NoticiaPaginacaoInvalidaException;
+import br.com.arqueatec.backend.exception.QueimadasDataUnavailableException;
+import br.com.arqueatec.backend.exception.QueimadasRateLimitException;
+import br.com.arqueatec.backend.exception.QueimadasResponseLimitExceededException;
 import br.com.arqueatec.backend.exception.ResourceNotFoundException;
 import br.com.arqueatec.backend.observability.CorrelationIdFilter;
 import br.com.arqueatec.backend.security.InvalidCredentialsException;
@@ -148,6 +151,35 @@ public class GlobalExceptionHandler {
 			HttpServletRequest request) {
 		return problem(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
 				"Muitas tentativas. Tente novamente mais tarde.", request, List.of());
+	}
+
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<ProblemDetail> handleIllegalArgument(IllegalArgumentException exception,
+			HttpServletRequest request) {
+		return problem(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", exception.getMessage(), request, List.of());
+	}
+
+	@ExceptionHandler(QueimadasDataUnavailableException.class)
+	public ResponseEntity<ProblemDetail> handleQueimadasDataUnavailable(QueimadasDataUnavailableException exception,
+			HttpServletRequest request) {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, exception.getCode(), exception.getMessage(), request, List.of());
+	}
+
+	@ExceptionHandler(QueimadasResponseLimitExceededException.class)
+	public ResponseEntity<ProblemDetail> handleQueimadasPayloadLimit(QueimadasResponseLimitExceededException exception,
+			HttpServletRequest request) {
+		return problem(HttpStatus.PAYLOAD_TOO_LARGE, exception.getCode(), exception.getMessage(), request, List.of());
+	}
+
+	@ExceptionHandler(QueimadasRateLimitException.class)
+	public ResponseEntity<ProblemDetail> handleQueimadasRateLimit(QueimadasRateLimitException exception,
+			HttpServletRequest request) {
+		ResponseEntity<ProblemDetail> base = problem(HttpStatus.TOO_MANY_REQUESTS, exception.getCode(),
+				exception.getMessage(), request, List.of());
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+				.header("Retry-After", String.valueOf(exception.getRetryAfterSeconds()))
+				.contentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.body(base.getBody());
 	}
 
 	@ExceptionHandler(Exception.class)
