@@ -15,15 +15,20 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Function;
 
-/** Cliente HTTP seguro e streaming para download dos arquivos diários do INPE. */
+/** Cliente HTTP seguro e streaming para download dos arquivos diários e mensais do INPE. */
 @Component
 public class InpeQueimadasClient {
 	private static final Logger log = LoggerFactory.getLogger(InpeQueimadasClient.class);
 	private static final DateTimeFormatter FORMATO_ARQUIVO = DateTimeFormatter.BASIC_ISO_DATE;
+	private static final DateTimeFormatter FORMATO_ARQUIVO_MENSAL = DateTimeFormatter.ofPattern("uuuuMM");
 
 	private final QueimadasProperties properties;
 	private final InpeCsvParser parser;
@@ -45,6 +50,42 @@ public class InpeQueimadasClient {
 	}
 
 	/**
+	 * Monta a URL canônica HTTPS para o CSV diário correspondente à data informada.
+	 */
+	public String obterUrlDiario(LocalDate data) {
+		Objects.requireNonNull(data, "data");
+		String nomeArquivo = "focos_diario_br_" + data.format(FORMATO_ARQUIVO) + ".csv";
+		String base = properties.inpe().baseUrl();
+		if (!base.endsWith("/")) {
+			base += "/";
+		}
+		if (base.contains("/mensal/Brasil/")) {
+			base = base.replace("/mensal/Brasil/", "/diario/Brasil/");
+		} else if (!base.contains("/diario/Brasil/")) {
+			base += "diario/Brasil/";
+		}
+		return base + nomeArquivo;
+	}
+
+	/**
+	 * Monta a URL canônica HTTPS para o CSV mensal consolidado correspondente ao mês informado.
+	 */
+	public String obterUrlMensal(YearMonth mes) {
+		Objects.requireNonNull(mes, "mes");
+		String nomeArquivo = "focos_mensal_br_" + mes.format(FORMATO_ARQUIVO_MENSAL) + ".csv";
+		String base = properties.inpe().baseUrl();
+		if (!base.endsWith("/")) {
+			base += "/";
+		}
+		if (base.contains("/diario/Brasil/")) {
+			base = base.replace("/diario/Brasil/", "/mensal/Brasil/");
+		} else if (!base.contains("/mensal/Brasil/")) {
+			base += "mensal/Brasil/";
+		}
+		return base + nomeArquivo;
+	}
+
+	/**
 	 * Baixa e processa em streaming o CSV de focos diários correspondente à data informada.
 	 *
 	 * @param data data de competência da coleta.
@@ -53,12 +94,38 @@ public class InpeQueimadasClient {
 	public InpeCsvParser.ResultadoParse baixarEProcessar(LocalDate data) {
 		Objects.requireNonNull(data, "data");
 		String nomeArquivo = "focos_diario_br_" + data.format(FORMATO_ARQUIVO) + ".csv";
-		String urlCompleta = properties.inpe().baseUrl();
-		if (!urlCompleta.endsWith("/")) {
-			urlCompleta += "/";
-		}
-		urlCompleta += nomeArquivo;
+		String urlCompleta = obterUrlDiario(data);
+		return baixarDeUrlEProcessar(urlCompleta, nomeArquivo, "data=" + data, parser::processar);
+	}
 
+	/**
+	 * Baixa e processa em streaming o CSV de focos mensais correspondente ao mês informado.
+	 *
+	 * @param mes competência mensal da coleta.
+	 * @return resultado com focos normalizados, hash do conteúdo e contagem.
+	 */
+	public InpeCsvParser.ParticionamentoMensal baixarEParticionarMensal(YearMonth mes,
+			Path diretorioTemporario) {
+		Objects.requireNonNull(mes, "mes");
+		Objects.requireNonNull(diretorioTemporario, "diretorioTemporario");
+		String nomeArquivo = "focos_mensal_br_" + mes.format(FORMATO_ARQUIVO_MENSAL) + ".csv";
+		String urlCompleta = obterUrlMensal(mes);
+		return baixarDeUrlEProcessar(urlCompleta, nomeArquivo, "mes=" + mes,
+				stream -> parser.particionarMensal(stream, mes, diretorioTemporario));
+	}
+
+	/** Processa uma partição diária local previamente validada e gerada pelo parser mensal. */
+	public InpeCsvParser.ResultadoParse processarParticaoDiaria(Path arquivo) {
+		Objects.requireNonNull(arquivo, "arquivo");
+		try (InputStream input = Files.newInputStream(arquivo)) {
+			return parser.processar(input);
+		} catch (IOException e) {
+			throw new InpeArquivoTruncadoException("Falha ao reler partição diária temporária", e);
+		}
+	}
+
+	private <T> T baixarDeUrlEProcessar(String urlCompleta, String nomeArquivo, String contextoLog,
+			Function<InputStream, T> processador) {
 		URI uri = validarUrlSegura(urlCompleta);
 
 		HttpRequest request = HttpRequest.newBuilder()
@@ -68,7 +135,7 @@ public class InpeQueimadasClient {
 				.GET()
 				.build();
 
-		log.info("Iniciando download do CSV do INPE: data={}, arquivo={}", data, nomeArquivo);
+		log.info("Iniciando download do CSV do INPE: contexto={}, arquivo={}", contextoLog, nomeArquivo);
 
 		try {
 			HttpResponse<InputStream> response = httpClient.send(request,
@@ -86,7 +153,7 @@ public class InpeQueimadasClient {
 			}
 
 			try (InputStream bodyStream = response.body()) {
-				return parser.processar(bodyStream);
+				return processador.apply(bodyStream);
 			}
 
 		} catch (InpeIntegrationException e) {

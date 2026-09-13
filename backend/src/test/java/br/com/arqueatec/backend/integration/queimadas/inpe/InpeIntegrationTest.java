@@ -7,6 +7,7 @@ import br.com.arqueatec.backend.service.queimadas.FocoNormalizado;
 import br.com.arqueatec.backend.service.queimadas.NormalizadorFocoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +21,7 @@ import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
@@ -177,5 +179,65 @@ class InpeIntegrationTest {
 				"http://dataserver-coids.inpe.br/dir/", List.of("dataserver-coids.inpe.br")))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("HTTPS");
+	}
+
+	@Test
+	void deveMontarUrlsDiariaEMensalComSucesso() {
+		LocalDate data = LocalDate.of(2026, 9, 11);
+		java.time.YearMonth mes = java.time.YearMonth.of(2026, 8);
+
+		String urlDiario = client.obterUrlDiario(data);
+		assertThat(urlDiario).isEqualTo("https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20260911.csv");
+
+		String urlMensal = client.obterUrlMensal(mes);
+		assertThat(urlMensal).isEqualTo("https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/focos_mensal_br_202608.csv");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void deveBaixarEParticionarArquivoMensalSemReterMesEmMemoria(@TempDir Path tempDir)
+			throws IOException, InterruptedException {
+		String csvValido = """
+				id,lat,lon,data_hora_gmt,satelite,municipio,estado,pais,municipio_id,estado_id,pais_id,numero_dias_sem_chuva,precipitacao,risco_fogo,bioma,frp
+				4107e0d9-4582-35ac-b76b-39a4891552ae,-18.041400,-51.331700,2026-08-01 00:00:00,GOES-19,JATAÍ,GOIÁS,Brasil,5211909,52,33,7.0,0.0,1.0,Cerrado,82.4
+				""";
+
+		HttpResponse<InputStream> response = mock(HttpResponse.class);
+		when(response.statusCode()).thenReturn(200);
+		when(response.body()).thenReturn(new ByteArrayInputStream(csvValido.getBytes(StandardCharsets.UTF_8)));
+
+		when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+				.thenReturn(response);
+
+		InpeCsvParser.ParticionamentoMensal resultado = client.baixarEParticionarMensal(
+				java.time.YearMonth.of(2026, 8), tempDir);
+
+		assertThat(resultado).isNotNull();
+		assertThat(resultado.totalLinhasProcessadas()).isEqualTo(1);
+		assertThat(resultado.arquivosPorDia()).containsKey(LocalDate.of(2026, 8, 1));
+
+		InpeCsvParser.ResultadoParse dia = client.processarParticaoDiaria(
+				resultado.arquivosPorDia().get(LocalDate.of(2026, 8, 1)));
+		assertThat(dia.focos()).hasSize(1);
+		assertThat(dia.focos().get(0).satelite()).isEqualTo("GOES-19");
+		assertThat(dia.focos().get(0).municipioIbge()).isEqualTo("5211909");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void deveRejeitarRegistroForaDoMesSolicitado(@TempDir Path tempDir)
+			throws IOException, InterruptedException {
+		String csv = """
+				id,lat,lon,data_hora_gmt,satelite,municipio,estado,pais,municipio_id,estado_id,pais_id,numero_dias_sem_chuva,precipitacao,risco_fogo,bioma,frp
+				id-1,-18.0,-51.0,2026-07-31 23:00:00,GOES-19,JATAÍ,GOIÁS,Brasil,5211909,52,33,7,0,1,Cerrado,82.4
+				""";
+		HttpResponse<InputStream> response = mock(HttpResponse.class);
+		when(response.statusCode()).thenReturn(200);
+		when(response.body()).thenReturn(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+		when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+		assertThatThrownBy(() -> client.baixarEParticionarMensal(java.time.YearMonth.of(2026, 8), tempDir))
+				.isInstanceOf(InpeSchemaInvalidoException.class)
+				.hasMessageContaining("fora do mês solicitado");
 	}
 }

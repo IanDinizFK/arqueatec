@@ -27,10 +27,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Serviço de consulta do painel territorial analítico e agregados do mapa.
@@ -160,8 +161,25 @@ public class ConsultaPainelQueimadasService {
 		if (loteRepository == null) {
 			return fallbackSemRepository;
 		}
-		return new HashSet<>(loteRepository.buscarCompetenciasPublicadas(
-				FONTE_INPE, StatusLoteQueimada.PUBLICADO, inicio, fim)).size();
+		Set<LocalDate> dias = new HashSet<>();
+		List<LocalDate> diretas = loteRepository.buscarCompetenciasPublicadas(
+				FONTE_INPE, StatusLoteQueimada.PUBLICADO, inicio, fim);
+		if (diretas != null) {
+			dias.addAll(diretas);
+		}
+		List<br.com.arqueatec.backend.domain.queimadas.LoteQueimada> lotes = loteRepository.buscarLotesPublicadosNoIntervalo(
+				FONTE_INPE, StatusLoteQueimada.PUBLICADO, inicio, fim);
+		if (lotes != null) {
+			for (var lote : lotes) {
+				LocalDate d = lote.getCompetenciaInicio().isBefore(inicio) ? inicio : lote.getCompetenciaInicio();
+				LocalDate ate = lote.getCompetenciaFim().isAfter(fim) ? fim : lote.getCompetenciaFim();
+				while (!d.isAfter(ate)) {
+					dias.add(d);
+					d = d.plusDays(1);
+				}
+			}
+		}
+		return dias.size();
 	}
 
 	/**
@@ -265,19 +283,27 @@ public class ConsultaPainelQueimadasService {
 	}
 
 	private PainelQueimadasResponse.MetricaMedia calcularMedia(BigDecimal soma, Long amostras, String unidade) {
-		if (amostras == null || amostras == 0 || soma == null) {
+		if (amostras == null || amostras <= 0 || soma == null) {
 			return PainelQueimadasResponse.MetricaMedia.indisponivel(unidade, "Sem dados no período");
 		}
 		double media = soma.doubleValue() / amostras;
-		return PainelQueimadasResponse.MetricaMedia.disponivel(arredondar(media, 2), unidade, amostras);
+		Double mediaArredondada = arredondar(Double.valueOf(media), 2);
+		if (mediaArredondada == null) {
+			return PainelQueimadasResponse.MetricaMedia.indisponivel(unidade, "Sem dados no período");
+		}
+		return PainelQueimadasResponse.MetricaMedia.disponivel(mediaArredondada, unidade, amostras);
 	}
 
 	private PainelQueimadasResponse.MetricaMedia calcularMediaDias(Long soma, Long amostras, String unidade) {
-		if (amostras == null || amostras == 0 || soma == null) {
+		if (amostras == null || amostras <= 0 || soma == null) {
 			return PainelQueimadasResponse.MetricaMedia.indisponivel(unidade, "Sem dados no período");
 		}
 		double media = (double) soma / amostras;
-		return PainelQueimadasResponse.MetricaMedia.disponivel(arredondar(media, 1), unidade, amostras);
+		Double mediaArredondada = arredondar(Double.valueOf(media), 1);
+		if (mediaArredondada == null) {
+			return PainelQueimadasResponse.MetricaMedia.indisponivel(unidade, "Sem dados no período");
+		}
+		return PainelQueimadasResponse.MetricaMedia.disponivel(mediaArredondada, unidade, amostras);
 	}
 
 	private List<PainelQueimadasResponse.PontoSerieDiaria> mapearSerieDiaria(
@@ -389,6 +415,18 @@ public class ConsultaPainelQueimadasService {
 	}
 
 	private static double arredondar(double valor, int casas) {
+		if (Double.isNaN(valor) || Double.isInfinite(valor)) {
+			return 0.0;
+		}
+		return BigDecimal.valueOf(valor)
+				.setScale(casas, RoundingMode.HALF_UP)
+				.doubleValue();
+	}
+
+	private static Double arredondar(Double valor, int casas) {
+		if (valor == null || valor.isNaN() || valor.isInfinite()) {
+			return null;
+		}
 		return BigDecimal.valueOf(valor)
 				.setScale(casas, RoundingMode.HALF_UP)
 				.doubleValue();

@@ -239,9 +239,9 @@ public class AreaQueimadaMensalService {
 
 			return ResumoAreaMensal.disponivel(totalHectares, primeiraCompetencia,
 					ultimaCompetencia.plusMonths(1).minusDays(1), mesesContidos, "MapBiomas");
-		} catch (MapBiomasIntegrationException e) {
-			log.warn("Consulta complementar ao MapBiomas indisponível: tipo={}, territorio={}, codigoErro={}",
-					tipo, territorioIbge, e.getCodigoErro());
+		} catch (Exception e) {
+			log.warn("Consulta complementar ao MapBiomas indisponível: tipo={}, territorio={}, erro={}",
+					tipo, territorioIbge, e.getMessage());
 			return ResumoAreaMensal.indisponivel(
 					"Área queimada temporariamente indisponível na fonte MapBiomas");
 		}

@@ -17,6 +17,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ import java.util.Optional;
 @Component
 public class MapBiomasClient {
 	private static final Logger log = LoggerFactory.getLogger(MapBiomasClient.class);
+	private static final Duration TIMEOUT_CONSULTA_RAPIDA = Duration.ofSeconds(5);
 	private static final List<String> CODIGOS_ESTADOS_IBGE = List.of(
 			"11", "12", "13", "14", "15", "16", "17",
 			"21", "22", "23", "24", "25", "26", "27", "28", "29",
@@ -66,7 +68,7 @@ public class MapBiomasClient {
 
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(uri)
-				.timeout(properties.http().readTimeout())
+				.timeout(TIMEOUT_CONSULTA_RAPIDA)
 				.header("User-Agent", "Arqueatec-Queimadas/1.0")
 				.header("Accept", "application/json")
 				.GET()
@@ -171,7 +173,7 @@ public class MapBiomasClient {
 	private HttpRequest novaRequisicao(URI uri) {
 		return HttpRequest.newBuilder()
 				.uri(uri)
-				.timeout(properties.http().readTimeout())
+				.timeout(TIMEOUT_CONSULTA_RAPIDA)
 				.header("User-Agent", "Arqueatec-Queimadas/1.0")
 				.header("Accept", "application/json")
 				.GET()
@@ -179,7 +181,7 @@ public class MapBiomasClient {
 	}
 
 	private JsonNode executarRequisicaoJson(HttpRequest request, String operacao) {
-		int maxTentativas = properties.http().maxAttempts();
+		int maxTentativas = Math.min(2, properties.http().maxAttempts());
 		long backoffMillis = properties.http().retryBackoff().toMillis();
 
 		for (int tentativa = 1; tentativa <= maxTentativas; tentativa++) {

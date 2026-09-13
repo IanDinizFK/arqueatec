@@ -95,13 +95,35 @@ test.describe("Experiência Pública QueimadasR (Spec 022)", () => {
     await page.goto("/queimadas");
 
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-    await expect(page.locator(".maplibre-uf-marker")).toHaveCount(4);
+    await expect(page.locator(".maplibre-uf-marker-wrapper")).toHaveCount(4);
 
     await page.locator("#select-estado").click();
     await page.getByRole("option", { name: /mato grosso/i }).click();
 
     await expect(page.getByText(/2 focos mapeados/i)).toBeVisible();
     await expect(page.getByText(/api key required/i)).toHaveCount(0);
+  });
+
+  test("AC-003: deve preservar a altura do mapa após navegação interna da SPA", async ({ page }) => {
+    await page.goto("/home");
+    await page.locator('a[href="/queimadas"]').first().click();
+    await expect(page).toHaveURL(/\/queimadas/);
+
+    const host = page.getByTestId("fire-map-canvas-host");
+    await expect(host).toBeVisible();
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+
+    const dimensoes = await host.evaluate((element) => {
+      const hostRect = element.getBoundingClientRect();
+      const parentRect = element.parentElement?.getBoundingClientRect();
+      return {
+        alturaHost: Math.round(hostRect.height),
+        alturaPai: Math.round(parentRect?.height ?? 0),
+      };
+    });
+
+    expect(dimensoes.alturaHost).toBeGreaterThanOrEqual(400);
+    expect(dimensoes.alturaHost).toBe(dimensoes.alturaPai);
   });
 
   test("AC-004 e AC-005: deve exibir cards de métricas, hectares e painel metodológico", async ({ page }) => {

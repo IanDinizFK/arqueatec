@@ -167,15 +167,27 @@ export const FireMap: React.FC<FireMapProps> = ({
   const [selectedPoint, setSelectedPoint] = useState<FeatureFocoItem | null>(null);
   const [webGlSupported, setWebGlSupported] = useState<boolean>(true);
   const [mapReady, setMapReady] = useState<boolean>(false);
+  const [mapLoadError, setMapLoadError] = useState<boolean>(false);
   const reducedMotion = useReducedMotion();
 
-  // Determina BoundingBox para a requisição de focos
-  const effectiveBbox = useMemo(() => {
+  // BoundingBox dinâmico: inicia com o recorte territorial ou Brasil, e refina na movimentação do mapa
+  const [viewportBbox, setViewportBbox] = useState<string>(() => {
     if (filters.estadoId && UF_BOUNDING_BOXES[filters.estadoId]) {
       return UF_BOUNDING_BOXES[filters.estadoId];
     }
     return BRASIL_DEFAULT_BBOX;
+  });
+
+  useEffect(() => {
+    if (filters.estadoId && UF_BOUNDING_BOXES[filters.estadoId]) {
+      setViewportBbox(UF_BOUNDING_BOXES[filters.estadoId]);
+    } else if (!filters.estadoId) {
+      setViewportBbox(BRASIL_DEFAULT_BBOX);
+    }
   }, [filters.estadoId]);
+
+  // Carrega pontos ao selecionar um estado OU se o zoom na visão Brasil for detalhado (>= 5)
+  const deveCarregarFocos = Boolean(filters.estadoId) || zoomLevel >= 5;
 
   // Consultas de dados
   const { data: estadosData, isLoading: loadingEstados } = useQueimadasEstados(filters.janelaDias);
@@ -188,9 +200,9 @@ export const FireMap: React.FC<FireMapProps> = ({
       estadoId: filters.estadoId,
       janelaDias: filters.janelaDias,
       zoom: zoomLevel,
-      bbox: effectiveBbox,
+      bbox: viewportBbox,
     },
-    Boolean(filters.estadoId) // Carrega pontos apenas ao focar em um estado/município
+    deveCarregarFocos
   );
 
   const isLoading = loadingEstados || loadingMunicipios || loadingFocos;
@@ -241,6 +253,7 @@ export const FireMap: React.FC<FireMapProps> = ({
     if (mapInstanceRef.current) return;
 
     try {
+      setMapLoadError(false);
       const map = new MapLibreInstance({
         container: mapContainerRef.current,
         style: CARTO_DARK_STYLE,
@@ -252,17 +265,55 @@ export const FireMap: React.FC<FireMapProps> = ({
       map.addControl(new AttributionControl({ compact: true }), "bottom-left");
       mapInstanceRef.current = map;
 
+      let resizeFrame: number | null = null;
+      const scheduleResize = () => {
+        if (resizeFrame !== null) {
+          window.cancelAnimationFrame(resizeFrame);
+        }
+        resizeFrame = window.requestAnimationFrame(() => {
+          resizeFrame = null;
+          map.resize();
+        });
+      };
+
+      const resizeObserver = typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(scheduleResize)
+        : null;
+      resizeObserver?.observe(mapContainerRef.current);
+      scheduleResize();
+
       // O recorte interativo depende do estilo, não do download dos tiles.
       // Assim, focos e estados continuam disponíveis em redes restritas.
       map.on("style.load", () => {
+        setMapLoadError(false);
         setMapReady(true);
+        scheduleResize();
       });
 
-      map.on("zoomend", () => {
-        setZoomLevel(Math.round(map.getZoom()));
+      map.on("error", () => {
+        if (!map.isStyleLoaded()) {
+          setMapLoadError(true);
+        }
       });
+
+      const handleMoveEnd = () => {
+        if (!mapInstanceRef.current) return;
+        setZoomLevel(Math.round(mapInstanceRef.current.getZoom()));
+        const b = mapInstanceRef.current.getBounds();
+        const w = Math.max(-180, Math.min(180, b.getWest())).toFixed(4);
+        const s = Math.max(-90, Math.min(90, b.getSouth())).toFixed(4);
+        const e = Math.max(-180, Math.min(180, b.getEast())).toFixed(4);
+        const n = Math.max(-90, Math.min(90, b.getNorth())).toFixed(4);
+        setViewportBbox(`${w},${s},${e},${n}`);
+      };
+
+      map.on("moveend", handleMoveEnd);
 
       return () => {
+        resizeObserver?.disconnect();
+        if (resizeFrame !== null) {
+          window.cancelAnimationFrame(resizeFrame);
+        }
         setMapReady(false);
         map.remove();
         mapInstanceRef.current = null;
@@ -272,25 +323,27 @@ export const FireMap: React.FC<FireMapProps> = ({
     }
   }, []);
 
-  // Navega o mapa para novo centro/zoom quando filtros mudam
+  // Navega o mapa para novo centro/zoom APENAS quando o filtro territorial mudar
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady) return;
 
+    const targetZoom = tipoTerritorio === "MUNICIPIO" ? 9 : tipoTerritorio === "ESTADO" ? 6 : 4;
+
     if (reducedMotion) {
-      map.jumpTo({ center: centerCoords, zoom: zoomLevel });
+      map.jumpTo({ center: centerCoords, zoom: targetZoom });
       return;
     }
 
     map.flyTo({
       center: centerCoords,
-      zoom: zoomLevel,
+      zoom: targetZoom,
       essential: false,
       duration: 700,
     });
-  }, [centerCoords, mapReady, reducedMotion, zoomLevel]);
+  }, [centerCoords, mapReady, reducedMotion, tipoTerritorio]);
 
-  // Renderiza marcadores de UFs no mapa quando na visão Brasil
+  // Renderiza marcadores de UFs no mapa quando na visão Brasil em zoom macro (< 6)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady) return;
@@ -299,8 +352,8 @@ export const FireMap: React.FC<FireMapProps> = ({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    // Marcadores só aparecem se não houver estado filtrado ou em zoom baixo
-    if (!filters.estadoId && estadosData?.itens && estadosData.itens.length > 0) {
+    // Marcadores só aparecem se não houver estado filtrado E zoom macro (< 6)
+    if (!filters.estadoId && zoomLevel < 6 && estadosData?.itens && estadosData.itens.length > 0) {
       estadosData.itens.forEach((item) => {
         const coords = UF_CENTERS[item.id];
         if (!coords) return;
@@ -308,23 +361,29 @@ export const FireMap: React.FC<FireMapProps> = ({
         const sigla = UF_SIGLAS[item.id] ?? item.id;
         const color = getBadgeColor(item.focos);
 
-        const el = document.createElement("button");
-        el.type = "button";
-        el.className = "maplibre-uf-marker";
-        el.setAttribute("aria-label", `Estado ${item.nome}: ${item.focos.toLocaleString("pt-BR")} focos`);
-        el.style.backgroundColor = "rgba(17, 24, 39, 0.9)";
-        el.style.border = `2px solid ${color}`;
-        el.style.borderRadius = "20px";
-        el.style.padding = "3px 8px";
-        el.style.color = "#FFFFFF";
-        el.style.fontSize = "11px";
-        el.style.fontWeight = "700";
-        el.style.cursor = "pointer";
-        el.style.boxShadow = `0 0 10px ${color}66`;
-        el.style.transition = "transform 0.2s ease, box-shadow 0.2s ease";
-        el.style.display = "flex";
-        el.style.alignItems = "center";
-        el.style.gap = "4px";
+        // Wrapper neutro para o Marker do MapLibre (preserva o transform: translate geográfico do mapa)
+        const wrapper = document.createElement("div");
+        wrapper.className = "maplibre-uf-marker-wrapper";
+        wrapper.style.cursor = "pointer";
+
+        // Botão interno onde ocorrem as animações de hover e escala
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "maplibre-uf-marker-btn";
+        btn.setAttribute("aria-label", `Estado ${item.nome}: ${item.focos.toLocaleString("pt-BR")} focos`);
+        btn.style.backgroundColor = "rgba(17, 24, 39, 0.9)";
+        btn.style.border = `2px solid ${color}`;
+        btn.style.borderRadius = "20px";
+        btn.style.padding = "3px 8px";
+        btn.style.color = "#FFFFFF";
+        btn.style.fontSize = "11px";
+        btn.style.fontWeight = "700";
+        btn.style.cursor = "pointer";
+        btn.style.boxShadow = `0 0 10px ${color}66`;
+        btn.style.transition = "transform 0.2s ease, box-shadow 0.2s ease";
+        btn.style.display = "flex";
+        btn.style.alignItems = "center";
+        btn.style.gap = "4px";
 
         const siglaSpan = document.createElement("span");
         siglaSpan.textContent = sigla;
@@ -334,29 +393,31 @@ export const FireMap: React.FC<FireMapProps> = ({
           : formatarNumero(item.focos);
         totalSpan.style.color = color;
         totalSpan.style.fontSize = "10px";
-        el.append(siglaSpan, totalSpan);
+        btn.append(siglaSpan, totalSpan);
 
-        el.onmouseenter = () => {
-          el.style.transform = "scale(1.15)";
-          el.style.zIndex = "10";
+        btn.onmouseenter = () => {
+          btn.style.transform = "scale(1.15)";
+          btn.style.boxShadow = `0 0 16px ${color}AA`;
         };
-        el.onmouseleave = () => {
-          el.style.transform = "scale(1)";
-          el.style.zIndex = "1";
+        btn.onmouseleave = () => {
+          btn.style.transform = "scale(1)";
+          btn.style.boxShadow = `0 0 10px ${color}66`;
         };
-        el.onclick = (e) => {
+        btn.onclick = (e) => {
           e.stopPropagation();
           onSelectEstado?.(item.id);
         };
 
-        const marker = new Marker({ element: el })
+        wrapper.appendChild(btn);
+
+        const marker = new Marker({ element: wrapper })
           .setLngLat(coords)
           .addTo(map);
 
         markersRef.current.push(marker);
       });
     }
-  }, [filters.estadoId, estadosData, mapReady, onSelectEstado]);
+  }, [filters.estadoId, estadosData, mapReady, onSelectEstado, zoomLevel]);
 
   // Atualiza camada GeoJSON de focos pontuais/agrupamentos quando filtrado
   useEffect(() => {
@@ -517,12 +578,16 @@ export const FireMap: React.FC<FireMapProps> = ({
         {/* Camada do Mapa MapLibre (posicionada de forma absoluta para preencher todo o container) */}
         <Box
           ref={mapContainerRef}
-          sx={{
+          data-testid="fire-map-canvas-host"
+          // Inline para prevalecer sobre `.maplibregl-map { position: relative }`,
+          // inclusive quando o CSS do chunk é inserido após uma navegação SPA.
+          style={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
+            inset: 0,
+            width: "100%",
+            height: "100%",
+          }}
+          sx={{
             zIndex: 1,
             backgroundColor: "#070B12",
           }}
@@ -598,16 +663,43 @@ export const FireMap: React.FC<FireMapProps> = ({
               />
             )}
             <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 600 }}>
-              {filters.estadoId
+              {filters.estadoId || zoomLevel >= 5
                 ? `${totalFocosExibidos.toLocaleString("pt-BR")} focos mapeados${foiAgrupado ? " (com agrupamentos defensivos)" : ""}`
                 : `${totalGeralEstados.toLocaleString("pt-BR")} focos no território`}
             </Typography>
           </Box>
         </Box>
 
-        {/* Fallback acessível para navegadores/testes sem WebGL ativo */}
-        {!webGlSupported && (
+        {webGlSupported && !mapReady && !mapLoadError && (
           <Box
+            role="status"
+            aria-live="polite"
+            sx={{
+              position: "relative",
+              zIndex: 5,
+              my: "auto",
+              mx: "auto",
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              p: 2,
+              borderRadius: 2,
+              backgroundColor: "rgba(17, 24, 39, 0.9)",
+              color: QUEIMADAS_TOKENS.colors.textInverse,
+            }}
+          >
+            <CircularProgress size={20} color="inherit" />
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              Carregando cartografia…
+            </Typography>
+          </Box>
+        )}
+
+        {/* Fallback acessível para WebGL ausente ou falha no estilo cartográfico */}
+        {(!webGlSupported || mapLoadError) && (
+          <Box
+            role="status"
+            aria-live="polite"
             sx={{
               position: "relative",
               zIndex: 5,
@@ -619,94 +711,173 @@ export const FireMap: React.FC<FireMapProps> = ({
               border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
             }}
           >
-            <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 600, mb: 1 }}>
-              Visualização de Queimadas Territorial
+            <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textInverse, fontWeight: 600, mb: 1 }}>
+              {mapLoadError ? "Cartografia temporariamente indisponível" : "Visualização territorial simplificada"}
             </Typography>
-            <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-              {filters.estadoId
-                ? `Exibindo ${formatarNumero(totalFocosExibidos)} focos detectados no estado ${filters.estadoId}.`
-                : `Exibindo ${formatarNumero(totalGeralEstados)} focos consolidados em 27 estados do Brasil.`}
+            <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textInverse }}>
+              {mapLoadError
+                ? "Os indicadores permanecem disponíveis. Tente recarregar a página para restaurar o mapa."
+                : filters.estadoId
+                  ? `Exibindo ${formatarNumero(totalFocosExibidos)} focos detectados no estado ${filters.estadoId}.`
+                  : `Exibindo ${formatarNumero(totalGeralEstados)} focos consolidados em 27 estados do Brasil.`}
             </Typography>
           </Box>
         )}
 
-        {/* Popup / Modal de Detalhes do Foco Selecionado */}
-        {selectedPoint && (
-          <Box
-            component="aside"
-            aria-label="Detalhes do foco de calor"
-            sx={{
-              position: "absolute",
-              top: 70,
-              right: 16,
-              maxWidth: 300,
-              p: 2,
-              borderRadius: 2,
-              backgroundColor: "rgba(17, 24, 39, 0.96)",
-              backdropFilter: "blur(14px)",
-              border: `1px solid ${QUEIMADAS_TOKENS.colors.accentAmber}`,
-              boxShadow: "0 10px 32px rgba(0, 0, 0, 0.7)",
-              zIndex: 25,
-            }}
-          >
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
-                {selectedPoint.properties.municipioIbge
-                  ? mapaMunicipios.get(selectedPoint.properties.municipioIbge) ?? `Município ${selectedPoint.properties.municipioIbge}`
-                  : "Foco Territorial"}
-              </Typography>
-              <IconButton
-                size="small"
-                onClick={() => setSelectedPoint(null)}
-                aria-label="Fechar detalhes"
-                sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, p: 0.5 }}
-              >
-                ✕
-              </IconButton>
-            </Box>
+        {/* Popup / Modal de Detalhes do Ponto ou Agrupamento Selecionado */}
+        {selectedPoint && (() => {
+          const isAgrupamento = selectedPoint.properties.tipo === "AGRUPAMENTO";
+          const [lon, lat] = selectedPoint.geometry.coordinates;
+          const nomeMunicipio = selectedPoint.properties.municipioIbge
+            ? mapaMunicipios.get(selectedPoint.properties.municipioIbge) ?? `Município ${selectedPoint.properties.municipioIbge}`
+            : null;
 
-            <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
-              Satélite: <strong>{selectedPoint.properties.satelite ?? "Referência"}</strong>
-            </Typography>
-            <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
-              Data/Hora: <strong>{selectedPoint.properties.instanteGmt ?? "GMT"}</strong>
-            </Typography>
-            <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
-              Tipo: <strong>{selectedPoint.properties.tipo}</strong>
-            </Typography>
-            {selectedPoint.properties.quantidade && (
-              <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1.5 }}>
-                Quantidade Agrupada: <strong>{formatarNumero(selectedPoint.properties.quantidade)} focos</strong>
-              </Typography>
-            )}
+          const formatarDataHora = (iso?: string) => {
+            if (!iso) return "Não informada";
+            try {
+              const d = new Date(iso);
+              if (isNaN(d.getTime())) return iso;
+              return d.toLocaleString("pt-BR", {
+                timeZone: "America/Sao_Paulo",
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              }) + " (Brasília)";
+            } catch {
+              return iso;
+            }
+          };
 
-            {onSelectMunicipio && selectedPoint.properties.municipioIbge && (
-              <Box
-                component="button"
-                type="button"
-                onClick={() => {
-                  if (selectedPoint.properties.municipioIbge) {
-                    onSelectMunicipio(selectedPoint.properties.municipioIbge, filters.estadoId);
-                    setSelectedPoint(null);
-                  }
-                }}
-                sx={{
-                  width: "100%",
-                  py: 0.75,
-                  borderRadius: 1,
-                  backgroundColor: QUEIMADAS_TOKENS.colors.accentAmber,
-                  color: "#0B0F19",
-                  fontWeight: 700,
-                  fontSize: "0.75rem",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                Filtrar este município
+          return (
+            <Box
+              component="aside"
+              aria-label="Detalhes do foco de calor"
+              sx={{
+                position: "absolute",
+                top: 70,
+                right: 16,
+                maxWidth: 320,
+                width: "calc(100% - 32px)",
+                p: 2,
+                borderRadius: 2,
+                backgroundColor: "rgba(17, 24, 39, 0.96)",
+                backdropFilter: "blur(14px)",
+                border: `1px solid ${isAgrupamento ? QUEIMADAS_TOKENS.colors.severity.elevado.color : QUEIMADAS_TOKENS.colors.accentAmber}`,
+                boxShadow: "0 10px 32px rgba(0, 0, 0, 0.7)",
+                zIndex: 25,
+              }}
+            >
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
+                  {isAgrupamento
+                    ? "Área de Concentração de Focos"
+                    : (nomeMunicipio ?? "Foco de Calor Individual")}
+                </Typography>
+                <IconButton
+                  size="small"
+                  onClick={() => setSelectedPoint(null)}
+                  aria-label="Fechar detalhes"
+                  sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, p: 0.5 }}
+                >
+                  ✕
+                </IconButton>
               </Box>
-            )}
-          </Box>
-        )}
+
+              {isAgrupamento ? (
+                <>
+                  <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1 }}>
+                    Quantidade Detectada:{" "}
+                    <strong style={{ color: "#EF4444", fontSize: "0.85rem" }}>
+                      {formatarNumero(selectedPoint.properties.quantidade ?? 1)} focos
+                    </strong>
+                  </Typography>
+                  <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1.5 }}>
+                    Coordenadas: <strong>[{lat.toFixed(4)}, {lon.toFixed(4)}]</strong>
+                  </Typography>
+                  <Box
+                    component="button"
+                    type="button"
+                    onClick={() => {
+                      if (mapInstanceRef.current) {
+                        mapInstanceRef.current.flyTo({
+                          center: [lon, lat],
+                          zoom: Math.min(14, Math.max(9, zoomLevel + 2)),
+                          duration: 700,
+                        });
+                      }
+                      setSelectedPoint(null);
+                    }}
+                    sx={{
+                      width: "100%",
+                      py: 0.75,
+                      borderRadius: 1,
+                      backgroundColor: QUEIMADAS_TOKENS.colors.severity.elevado.color,
+                      color: "#FFFFFF",
+                      fontWeight: 700,
+                      fontSize: "0.75rem",
+                      border: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 0.5,
+                      transition: "background-color 0.2s ease",
+                      "&:hover": { backgroundColor: "#DC2626" },
+                    }}
+                  >
+                    Aproximar esta área (+ zoom)
+                  </Box>
+                </>
+              ) : (
+                <>
+                  {selectedPoint.properties.satelite && (
+                    <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
+                      Satélite: <strong>{selectedPoint.properties.satelite}</strong>
+                    </Typography>
+                  )}
+                  {selectedPoint.properties.instanteGmt && (
+                    <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
+                      Detecção: <strong>{formatarDataHora(selectedPoint.properties.instanteGmt)}</strong>
+                    </Typography>
+                  )}
+                  <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1.5 }}>
+                    Coordenadas: <strong>[{lat.toFixed(4)}, {lon.toFixed(4)}]</strong>
+                  </Typography>
+
+                  {onSelectMunicipio && selectedPoint.properties.municipioIbge && (
+                    <Box
+                      component="button"
+                      type="button"
+                      onClick={() => {
+                        if (selectedPoint.properties.municipioIbge) {
+                          onSelectMunicipio(selectedPoint.properties.municipioIbge, filters.estadoId);
+                          setSelectedPoint(null);
+                        }
+                      }}
+                      sx={{
+                        width: "100%",
+                        py: 0.75,
+                        borderRadius: 1,
+                        backgroundColor: QUEIMADAS_TOKENS.colors.accentAmber,
+                        color: "#0B0F19",
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        border: "none",
+                        cursor: "pointer",
+                        transition: "background-color 0.2s ease",
+                        "&:hover": { backgroundColor: "#D97706" },
+                      }}
+                    >
+                      Filtrar este município
+                    </Box>
+                  )}
+                </>
+              )}
+            </Box>
+          );
+        })()}
 
         {/* Rodapé do Mapa: Legenda e Controles de Zoom */}
         <Box

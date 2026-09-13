@@ -5,7 +5,7 @@ export interface TechnologyItem {
   readonly category: TechnologyCategory;
   readonly title: string;
   readonly description: string;
-  readonly technicalDetail: string;
+  readonly technicalDetail?: string;
   readonly approvalState: "approved";
 }
 
@@ -40,8 +40,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "Inibição Ativa e Retardamento Térmico",
       description:
         "Atua diretamente sobre a cinética da combustão, reduzindo a propagação das chamas em biomassa e superfícies expostas ao calor extremo.",
-      technicalDetail:
-        "Interrompe a reação em cadeia do fogo ao resfriar e isolar termicamente o material combustível vulnerável.",
       approvalState: "approved",
     },
     {
@@ -50,8 +48,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "Segurança Ambiental e Biodegradabilidade",
       description:
         "Formulação livre de metais pesados, halogênios ou compostos tóxicos agressivos, preservando o solo, mananciais e a microbiota local.",
-      technicalDetail:
-        "Compostos biodegradáveis que se degradam naturalmente sem gerar passivos ambientais na lavoura ou na mata nativa.",
       approvalState: "approved",
     },
     {
@@ -60,8 +56,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "Película Protetora e Estabilidade em Campo",
       description:
         "Cria uma camada de fixação na palhada, troncos e estruturas que mantém propriedades protetivas mesmo sob intempéries moderadas.",
-      technicalDetail:
-        "Compatível com pulverização convencional terrestre ou aérea sem causar corrosão nos equipamentos agrícolas.",
       approvalState: "approved",
     },
   ],
@@ -72,8 +66,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "Zonas de Transição e Áreas de Preservação",
       description:
         "Proteção perimetral de reservas legais, APPs e reflorestamentos comerciais contra fagulhas externas e fogo rasteiro.",
-      technicalDetail:
-        "Intervenção preventiva nas margens de estradas, ferrovias e perímetros florestais vulneráveis.",
       approvalState: "approved",
     },
     {
@@ -82,8 +74,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "Entorno de Estruturas e Ativos Rurais",
       description:
         "Barreira protetora no solo e estruturas ao redor de galpões, armazéns de insumos, cercas e maquinários no campo.",
-      technicalDetail:
-        "Aplicação localizada em infraestruturas críticas suscetíveis a queima acidental ou quebras de isolamento físico.",
       approvalState: "approved",
     },
     {
@@ -91,9 +81,7 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       category: "application",
       title: "Faixas de Proteção em Lavouras e Palhadas",
       description:
-        "Aplicação em aceiros químicos e bordaduras de talhões para conter o avanço do fogo entre áreas colhidas e lavouras em pé.",
-      technicalDetail:
-        "Criação de corredores estratégicos de contenção em canaviais, plantios de grãos e pastagens produtivas.",
+        "Aplicação em aceiros e bordaduras de talhões para conter o avanço do fogo entre áreas colhidas e lavouras em pé.",
       approvalState: "approved",
     },
   ],
@@ -104,8 +92,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "1. Aplicação e Formação de Película",
       description:
         "O composto líquido é pulverizado sobre a biomassa ou superfície vegetal, distribuindo nanoestruturas que se ancoram na matéria orgânica.",
-      technicalDetail:
-        "Cobertura homogênea adaptável a pulverizadores agrícolas convencionais de barra, canhão ou aplicação aérea.",
       approvalState: "approved",
     },
     {
@@ -114,8 +100,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "2. Reação Térmica e Absorção de Calor",
       description:
         "Sob elevação repentina de temperatura, os componentes ativos absorvem grande quantidade de energia térmica antes que o ponto de ignição seja atingido.",
-      technicalDetail:
-        "Formação de microbarreira endotérmica com liberação de vapor inerte que atenua o oxigênio em contato imediato com a fibra.",
       approvalState: "approved",
     },
     {
@@ -124,8 +108,6 @@ export const TECHNOLOGY_CONTENT: TechnologyPageContent = {
       title: "3. Carbonização Superficial Protetora",
       description:
         "A camada exposta forma uma crosta carbonácea estável que bloqueia a transmissão de calor para as camadas inferiores do material.",
-      technicalDetail:
-        "Protege a estrutura subjacente, extinguindo a combustão contínua e evitando reignição espontânea sob calor residual.",
       approvalState: "approved",
     },
   ],

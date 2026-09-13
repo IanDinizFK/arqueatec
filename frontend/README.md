@@ -1,75 +1,83 @@
-# React + TypeScript + Vite
+# Arqueatec Frontend — Plataforma Web Institucional e QueimadasR
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web pública da **Arqueatec**, construída em React 19, TypeScript, Material UI (MUI), TanStack Query, MapLibre GL e Vite. Inclui o portal institucional e o painel analítico territorial **QueimadasR**.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 1. Como Executar
 
-## React Compiler
+### Pré-requisitos
+- Node.js 20+
+- npm 10+
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Instalação
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Desenvolvimento Local
+```bash
+npm run dev
 ```
+Acesse em: `http://localhost:5173`. O Vite está pré-configurado com proxy reverso direcionando chamadas `/api/*` para o backend local em `http://localhost:8080`.
+
+### Build de Produção
+```bash
+npm run build
+```
+Gera os artefatos otimizados com divisão automática de código em `dist/`.
+
+---
+
+## 2. Configuração de Ambiente
+
+Para desenvolvimento, crie `frontend/.env.local`. Para a build da VM, crie
+`frontend/.env.production.local` antes de executar `npm run build`. Ambos são
+ignorados pelo Git:
+
+```env
+# URL base da API central da Arqueatec (padrão em dev: proxy local /api/v1)
+VITE_API_BASE_URL=/api/v1
+
+# Chave pública dos basemaps CARTO, restringida aos domínios da aplicação
+VITE_CARTO_BASEMAPS_API_KEY=sua_chave_carto
+```
+
+> **Atenção:** variáveis `VITE_*` são incorporadas ao JavaScript no momento da
+> build e podem ser vistas no navegador. Restrinja a chave no CARTO a
+> `arqueatec.com.br` e aos demais domínios autorizados. Em produção, a aplicação
+> exige comunicação estrita com a API Arqueatec via HTTPS; somente os tiles do
+> basemap são obtidos diretamente do CARTO.
+
+---
+
+## 3. Testes Automatizados
+
+### Testes Unitários e de Componentes (Vitest)
+```bash
+npm test
+```
+Ou em execução única:
+```bash
+npm test -- --run
+```
+
+### Testes End-to-End (Playwright)
+```bash
+npx playwright test
+```
+
+---
+
+## 4. QueimadasR (Spec 022)
+
+O módulo **QueimadasR** (`/queimadas`) é um observatório público com telemetria ambiental e monitoramento espacial de focos de calor:
+
+- **Contrato de API Central:** Comunicação via `/api/v1/public/queimadas/*` com cache TanStack Query (stale 5 min, gc 30 min).
+- **Rampa Térmica Acessível:** 5 faixas térmicas de severidade com sinalização dupla (cor + texto explícito).
+- **Acessibilidade WCAG 2.1 AA:** Alvos de toque mínimos de 44×44 px, visualizações tabulares equivalentes para todos os gráficos e desativação de animações via `prefers-reduced-motion: reduce`.
+- **Prevenção de CLS:** Alturas reservadas para todos os módulos e visualizadores de mapas.
+
+Documentação detalhada:
+- [Guia de Acessibilidade e Atribuições](docs/queimadas-acessibilidade.md)
+- [Arquitetura de Integração e Performance](docs/queimadas-integracao.md)

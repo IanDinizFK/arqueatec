@@ -20,11 +20,21 @@ public class ColetaQueimadasJob {
 
 	private final ColetaInpeService coletaInpeService;
 	private final QueimadasProperties properties;
+	private final AreaQueimadaMensalService areaQueimadaService;
 	private final AtomicBoolean executando = new AtomicBoolean(false);
 
 	public ColetaQueimadasJob(ColetaInpeService coletaInpeService, QueimadasProperties properties) {
+		this(coletaInpeService, properties, null);
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
+	public ColetaQueimadasJob(
+			ColetaInpeService coletaInpeService,
+			QueimadasProperties properties,
+			@org.springframework.beans.factory.annotation.Autowired(required = false) AreaQueimadaMensalService areaQueimadaService) {
 		this.coletaInpeService = Objects.requireNonNull(coletaInpeService, "coletaInpeService");
 		this.properties = Objects.requireNonNull(properties, "properties");
+		this.areaQueimadaService = areaQueimadaService;
 	}
 
 	@Scheduled(
@@ -43,6 +53,15 @@ public class ColetaQueimadasJob {
 			ResultadoColetaQueimada resultado = coletaInpeService.executarColetaDiaria();
 			log.info("Job de coleta finalizado: status={}, recebidos={}, aceitos={}, codigoErro={}",
 					resultado.status(), resultado.recebidos(), resultado.aceitos(), resultado.codigoErro());
+
+			if (areaQueimadaService != null) {
+				try {
+					int anoAtual = java.time.LocalDate.now(properties.scheduler().zoneId()).getYear();
+					areaQueimadaService.sincronizarCompetenciasAusentes(anoAtual, null);
+				} catch (Exception e) {
+					log.warn("Sincronização agendada de áreas MapBiomas falhou (não bloqueante): {}", e.getMessage());
+				}
+			}
 		} catch (Exception e) {
 			log.error("Falha inesperada durante execução do job de coleta de queimadas: {}", e.getMessage(), e);
 		} finally {

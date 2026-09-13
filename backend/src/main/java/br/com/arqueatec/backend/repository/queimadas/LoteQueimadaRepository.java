@@ -52,4 +52,16 @@ public interface LoteQueimadaRepository extends JpaRepository<LoteQueimada, Long
 	List<LocalDate> buscarCompetenciasPublicadas(@Param("codigoFonte") String codigoFonte,
 			@Param("status") StatusLoteQueimada status, @Param("inicio") LocalDate inicio,
 			@Param("fim") LocalDate fim);
+
+	/** Lista lotes publicados que interceptam o intervalo de competência informado. */
+	@Query("""
+			select lote from LoteQueimada lote
+			where lote.fonte.codigo = :codigoFonte
+			  and lote.status = :status
+			  and lote.competenciaInicio <= :fim
+			  and lote.competenciaFim >= :inicio
+			""")
+	List<LoteQueimada> buscarLotesPublicadosNoIntervalo(@Param("codigoFonte") String codigoFonte,
+			@Param("status") StatusLoteQueimada status, @Param("inicio") LocalDate inicio,
+			@Param("fim") LocalDate fim);
 }

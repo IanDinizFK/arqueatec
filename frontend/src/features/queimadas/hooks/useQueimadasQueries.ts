@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   consultarFocos,
   listarEstados,
@@ -89,12 +89,17 @@ export function useQueimadasMunicipios(estadoId?: string, janelaDias: JanelaDias
 
 /**
  * Hook para consulta de focos GeoJSON com agrupamento no mapa.
+ * Mantém dados anteriores visíveis durante transição de zoom (keepPreviousData)
+ * evitando que o mapa esvazie enquanto novas coordenadas são baixadas.
  */
 export function useQueimadasFocos(params: ConsultaFocosParams, enabled: boolean = true) {
   return useQuery<FocosGeoJsonResponse, Error>({
-    ...consultaSempreAtual,
     queryKey: queimadasQueryKeys.focos(params),
     queryFn: ({ signal }) => consultarFocos(params, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 30,
+    gcTime: 1000 * 60 * 5,
+    refetchOnMount: false,
     enabled,
   });
 }

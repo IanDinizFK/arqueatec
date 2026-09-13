@@ -14,7 +14,7 @@ const APPLICATION_ICONS: Record<string, React.ReactElement> = {
 
 const APPLICATION_TAGS: Record<string, string> = {
   "protecao-lavouras": "Agronegócio & Culturas",
-  "fronteiras-florestais": "Silvicultura & Preservação",
+  "fronteiras-florestais": "Reservas florestais",
   "instalacoes-rurais": "Infraestrutura Crítica",
 };
 

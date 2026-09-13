@@ -43,6 +43,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -182,10 +183,29 @@ public class GlobalExceptionHandler {
 				.body(base.getBody());
 	}
 
+	@ExceptionHandler(HttpMessageNotWritableException.class)
+	public ResponseEntity<ProblemDetail> handleHttpMessageNotWritable(
+			HttpMessageNotWritableException exception, HttpServletRequest request) {
+		String correlationId = correlationId(request);
+		Throwable rootCause = exception.getRootCause() != null ? exception.getRootCause() : exception;
+		String rootMsg = rootCause.getMessage() != null ? rootCause.getMessage() : "";
+		if (rootCause instanceof java.io.IOException || rootMsg.contains("Broken pipe")
+				|| rootMsg.contains("Connection reset") || rootCause.getClass().getSimpleName().contains("ClientAbort")) {
+			log.info("Conexão cliente encerrada prematuramente durante escrita HTTP: correlationId={}, causa={}",
+					correlationId, rootCause.getClass().getSimpleName());
+			return null;
+		}
+		log.error("Falha ao serializar mensagem HTTP: tipo={}, correlationId={}, causa={}",
+				exception.getClass().getName(), correlationId, rootMsg, exception);
+		return problem(HttpStatus.INTERNAL_SERVER_ERROR, "SERIALIZATION_ERROR",
+				"Falha na serialização da resposta.", request, List.of());
+	}
+
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ProblemDetail> handleUnexpected(Exception exception, HttpServletRequest request) {
 		String correlationId = correlationId(request);
-		log.error("Falha interna não tratada: tipo={}, correlationId={}", exception.getClass().getName(), correlationId);
+		log.error("Falha interna não tratada: tipo={}, correlationId={}, msg={}",
+				exception.getClass().getName(), correlationId, exception.getMessage(), exception);
 		return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Ocorreu um erro interno.", request, List.of());
 	}
 

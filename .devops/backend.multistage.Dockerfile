@@ -33,8 +33,8 @@ RUN apt-get update && \
 # Criação de grupo e usuário de serviço sem privilégios de root (segurança DITEC)
 RUN groupadd -r spring && useradd -r -u 1001 -g spring spring
 
-# Criação do diretório de uploads com permissões restritas
-RUN mkdir -p /app/uploads && chown -R spring:spring /app
+# Criação dos diretórios graváveis com permissões restritas
+RUN mkdir -p /app/uploads /app/tmp && chown -R spring:spring /app
 
 # Copia o JAR empacotado no estágio de build
 COPY --from=builder --chown=spring:spring /build/target/backend-0.0.1-SNAPSHOT.jar /app/app.jar
@@ -45,7 +45,7 @@ EXPOSE 8080 8081
 
 ENV TZ=America/Sao_Paulo \
     SPRING_PROFILES_ACTIVE=local \
-    JAVA_OPTS="-XX:+UseZGC -Djava.security.egd=file:/dev/./urandom"
+    JAVA_OPTS="-Xms256m -Xmx1280m -XX:+UseG1GC -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp -Djava.security.egd=file:/dev/./urandom"
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
     CMD curl -f http://localhost:8080/actuator/health/liveness || exit 1

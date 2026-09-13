@@ -13,10 +13,12 @@ import org.springframework.util.unit.DataSize;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -107,5 +109,27 @@ class QueimadasBootstrapServiceTest {
 		service.executarBootstrap();
 
 		verify(coletaInpeService, times(1)).executarColeta(ausente);
+	}
+
+	@Test
+	void deveExecutarColetaMensalParaMesesAnterioresAusentes() {
+		LocalDate ontem = LocalDate.now(properties.scheduler().zoneId()).minusDays(1);
+		YearMonth mesPassado = YearMonth.from(ontem).minusMonths(1);
+
+		when(loteRepository.buscarCompetenciasPublicadas(any(), any(), any(), any())).thenReturn(List.of(ontem));
+		when(loteRepository.buscarLotesPublicadosNoIntervalo(any(), any(), any(), any())).thenReturn(List.of());
+		when(coletaInpeService.executarColetaMensal(eq(mesPassado), any()))
+				.thenAnswer(invocation -> {
+					@SuppressWarnings("unchecked")
+					java.util.Set<LocalDate> pendentes = invocation.getArgument(1);
+					return new ColetaInpeService.ResultadoColetaMensal(
+							mesPassado, pendentes, java.util.Set.of(), 500, 500);
+				});
+
+		QueimadasBootstrapService service = new QueimadasBootstrapService(
+				coletaInpeService, loteRepository, properties, true, 35);
+		service.executarBootstrap();
+
+		verify(coletaInpeService, times(1)).executarColetaMensal(eq(mesPassado), any());
 	}
 }

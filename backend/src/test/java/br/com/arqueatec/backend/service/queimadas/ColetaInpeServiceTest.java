@@ -22,8 +22,12 @@ import org.springframework.util.unit.DataSize;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.YearMonth;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -175,5 +179,72 @@ class ColetaInpeServiceTest {
 		assertThat(resultado.status()).isEqualTo(StatusLoteQueimada.REJEITADO);
 		assertThat(resultado.codigoErro()).isEqualTo("FONTE_INATIVA");
 		verify(client, never()).baixarEProcessar(any());
+	}
+
+	@Test
+	void deveProcessarSomenteDiasPendentesDoMes() {
+		YearMonth mes = YearMonth.of(2026, 8);
+		LocalDate jaPublicado = mes.atDay(1);
+		LocalDate pendente = mes.atDay(2);
+		Path arquivoPublicado = Path.of("dia-01.csv");
+		Path arquivoPendente = Path.of("dia-02.csv");
+
+		when(fonteRepository.findByCodigo("INPE")).thenReturn(Optional.of(fonte));
+		when(client.baixarEParticionarMensal(eq(mes), any())).thenReturn(
+				new InpeCsvParser.ParticionamentoMensal(
+						Map.of(jaPublicado, arquivoPublicado, pendente, arquivoPendente),
+						"hash-mensal", 20));
+		InpeCsvParser.ResultadoParse parse = new InpeCsvParser.ResultadoParse(List.of(), "hash-dia-02", 12);
+		when(client.processarParticaoDiaria(arquivoPendente)).thenReturn(parse);
+		when(publicacaoService.publicarLoteFocos(
+				eq(fonte), eq(pendente), eq("csv-mensal-dia-v2"), eq("hash-dia-02"),
+				any(), any(), any()))
+				.thenReturn(ResultadoColetaQueimada.sucesso(2L, "INPE", pendente, 12, 10, 2));
+
+		ColetaInpeService.ResultadoColetaMensal resultado = service.executarColetaMensal(
+				mes, Set.of(pendente));
+
+		assertThat(resultado.diasPublicados()).containsExactly(pendente);
+		assertThat(resultado.diasComFalha()).isEmpty();
+		assertThat(resultado.recebidos()).isEqualTo(12);
+		assertThat(resultado.aceitos()).isEqualTo(10);
+		verify(client, never()).processarParticaoDiaria(arquivoPublicado);
+		verify(publicacaoService, never()).publicarLoteFocos(
+				any(), eq(jaPublicado), any(), any(), any(), any(), any());
+	}
+
+	@Test
+	void devePreservarSucessosQuandoUmDiaDoMesFalhar() {
+		YearMonth mes = YearMonth.of(2026, 8);
+		LocalDate primeiroDia = mes.atDay(1);
+		LocalDate segundoDia = mes.atDay(2);
+		Path primeiroArquivo = Path.of("dia-01.csv");
+		Path segundoArquivo = Path.of("dia-02.csv");
+
+		when(fonteRepository.findByCodigo("INPE")).thenReturn(Optional.of(fonte));
+		when(client.baixarEParticionarMensal(eq(mes), any())).thenReturn(
+				new InpeCsvParser.ParticionamentoMensal(
+						Map.of(primeiroDia, primeiroArquivo, segundoDia, segundoArquivo),
+						"hash-mensal", 20));
+		when(client.processarParticaoDiaria(primeiroArquivo)).thenReturn(
+				new InpeCsvParser.ResultadoParse(List.of(), "hash-dia-01", 7));
+		when(client.processarParticaoDiaria(segundoArquivo))
+				.thenThrow(new IllegalStateException("falha simulada no segundo dia"));
+		when(publicacaoService.publicarLoteFocos(
+				eq(fonte), eq(primeiroDia), eq("csv-mensal-dia-v2"), eq("hash-dia-01"),
+				any(), any(), any()))
+				.thenReturn(ResultadoColetaQueimada.sucesso(1L, "INPE", primeiroDia, 7, 7, 0));
+
+		ColetaInpeService.ResultadoColetaMensal resultado = service.executarColetaMensal(
+				mes, Set.of(primeiroDia, segundoDia));
+
+		assertThat(resultado.diasPublicados()).containsExactly(primeiroDia);
+		assertThat(resultado.diasComFalha()).containsExactly(segundoDia);
+		assertThat(resultado.recebidos()).isEqualTo(7);
+		assertThat(resultado.aceitos()).isEqualTo(7);
+		verify(publicacaoService).publicarLoteFocos(
+				any(), eq(primeiroDia), any(), any(), any(), any(), any());
+		verify(publicacaoService, never()).publicarLoteFocos(
+				any(), eq(segundoDia), any(), any(), any(), any(), any());
 	}
 }

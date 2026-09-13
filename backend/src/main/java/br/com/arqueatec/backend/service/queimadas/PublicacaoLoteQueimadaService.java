@@ -77,22 +77,33 @@ public class PublicacaoLoteQueimadaService {
 	public ResultadoColetaQueimada publicarLoteFocos(FonteQueimada fonte, LocalDate competencia,
 			String versaoSchema, String hashConteudo, List<FocoNormalizado> focos,
 			Instant inicioExecucao, Long autorId) {
+		return publicarLoteFocos(fonte, competencia, competencia, versaoSchema, hashConteudo, focos, inicioExecucao, autorId);
+	}
+
+	/**
+	 * Publica um lote de focos abrangendo um intervalo de competência (ex: lote mensal ou multi-dia).
+	 */
+	@Transactional(rollbackFor = Exception.class)
+	public ResultadoColetaQueimada publicarLoteFocos(FonteQueimada fonte, LocalDate competenciaInicio,
+			LocalDate competenciaFim, String versaoSchema, String hashConteudo, List<FocoNormalizado> focos,
+			Instant inicioExecucao, Long autorId) {
 		Objects.requireNonNull(fonte, "fonte");
-		Objects.requireNonNull(competencia, "competencia");
+		Objects.requireNonNull(competenciaInicio, "competenciaInicio");
+		Objects.requireNonNull(competenciaFim, "competenciaFim");
 		Objects.requireNonNull(hashConteudo, "hashConteudo");
 		Objects.requireNonNull(focos, "focos");
 		Instant inicio = inicioExecucao != null ? inicioExecucao : Instant.now();
 
 		// Idempotência
 		Optional<ResultadoColetaQueimada> existente = verificarSeJaPublicado(fonte.getCodigo(), hashConteudo,
-				competencia);
+				competenciaFim);
 		if (existente.isPresent()) {
 			log.info("Lote com hash já publicado anteriormente para fonte={}. Ignorando duplicata.", fonte.getCodigo());
 			return existente.get();
 		}
 
 		// 1. Inicia o lote
-		LoteQueimada lote = LoteQueimada.iniciar(fonte, competencia, competencia, versaoSchema, inicio, autorId);
+		LoteQueimada lote = LoteQueimada.iniciar(fonte, competenciaInicio, competenciaFim, versaoSchema, inicio, autorId);
 		lote.registrarHashConteudo(hashConteudo);
 		lote = loteRepository.save(lote);
 
@@ -122,8 +133,8 @@ public class PublicacaoLoteQueimadaService {
 		// 5. Atualização atômica do retrato operacional
 		RetratoQueimada retrato = retratoRepository.findByFonteId(fonte.getId())
 				.orElseGet(() -> RetratoQueimada.criar(fonte, inicio, autorId));
-		if (retrato.getCompetencia() == null || !competencia.isBefore(retrato.getCompetencia())) {
-			retrato.publicar(lote, competencia, agora, autorId);
+		if (retrato.getCompetencia() == null || !competenciaFim.isBefore(retrato.getCompetencia())) {
+			retrato.publicar(lote, competenciaFim, agora, autorId);
 			retratoRepository.save(retrato);
 		}
 
@@ -131,7 +142,7 @@ public class PublicacaoLoteQueimadaService {
 				lote.getId(), fonte.getCodigo(), resultadoDedup.totalRecebidos(),
 				resultadoDedup.totalAceitos(), resultadoDedup.totalDeduplicados());
 
-		return ResultadoColetaQueimada.sucesso(lote.getId(), fonte.getCodigo(), competencia,
+		return ResultadoColetaQueimada.sucesso(lote.getId(), fonte.getCodigo(), competenciaFim,
 				resultadoDedup.totalRecebidos(), resultadoDedup.totalAceitos(),
 				resultadoDedup.totalDeduplicados());
 	}
@@ -143,12 +154,22 @@ public class PublicacaoLoteQueimadaService {
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public ResultadoColetaQueimada registrarFalhaColeta(FonteQueimada fonte, LocalDate competencia,
 			String versaoSchema, String codigoErro, String erroResumido, Instant inicioExecucao, Long autorId) {
+		return registrarFalhaColeta(fonte, competencia, competencia, versaoSchema, codigoErro, erroResumido, inicioExecucao, autorId);
+	}
+
+	/**
+	 * Registra a falha de uma coleta com intervalo de competência.
+	 */
+	@Transactional(propagation = Propagation.REQUIRES_NEW)
+	public ResultadoColetaQueimada registrarFalhaColeta(FonteQueimada fonte, LocalDate competenciaInicio,
+			LocalDate competenciaFim, String versaoSchema, String codigoErro, String erroResumido, Instant inicioExecucao, Long autorId) {
 		Objects.requireNonNull(fonte, "fonte");
-		LocalDate dataComp = competencia != null ? competencia : LocalDate.now();
+		LocalDate dataCompInicio = competenciaInicio != null ? competenciaInicio : LocalDate.now();
+		LocalDate dataCompFim = competenciaFim != null ? competenciaFim : dataCompInicio;
 		Instant inicio = inicioExecucao != null ? inicioExecucao : Instant.now();
 		Instant agora = Instant.now();
 
-		LoteQueimada lote = LoteQueimada.iniciar(fonte, dataComp, dataComp,
+		LoteQueimada lote = LoteQueimada.iniciar(fonte, dataCompInicio, dataCompFim,
 				versaoSchema != null ? versaoSchema : "desconhecido", inicio, autorId);
 		lote.rejeitar(agora, codigoErro, erroResumido, autorId);
 		lote = loteRepository.save(lote);
@@ -156,7 +177,7 @@ public class PublicacaoLoteQueimadaService {
 		RetratoQueimada retrato = retratoRepository.findByFonteId(fonte.getId())
 				.orElseGet(() -> RetratoQueimada.criar(fonte, inicio, autorId));
 		boolean tentativaAtualOuFutura = retrato.getCompetencia() == null
-				|| !dataComp.isBefore(retrato.getCompetencia());
+				|| !dataCompFim.isBefore(retrato.getCompetencia());
 		if (tentativaAtualOuFutura) {
 			if (retrato.isAtual()) {
 				retrato.marcarDesatualizado(autorId);
@@ -168,7 +189,7 @@ public class PublicacaoLoteQueimadaService {
 		log.warn("Falha na coleta de queimadas registrada: loteId={}, fonte={}, erro={}: {}",
 				lote.getId(), fonte.getCodigo(), codigoErro, erroResumido);
 
-		return ResultadoColetaQueimada.rejeitado(lote.getId(), fonte.getCodigo(), dataComp,
+		return ResultadoColetaQueimada.rejeitado(lote.getId(), fonte.getCodigo(), dataCompFim,
 				0, 0, codigoErro, erroResumido);
 	}
 
