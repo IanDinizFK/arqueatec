@@ -11,16 +11,20 @@ import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import BiotechRoundedIcon from "@mui/icons-material/BiotechRounded";
 import type { PainelQueimadasResponse } from "../model/queimadas";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax } from "../../../theme";
 
 export interface MethodologyPanelProps {
   readonly painel?: PainelQueimadasResponse;
 }
 
 export const MethodologyPanel: React.FC<MethodologyPanelProps> = () => {
+  const { qt } = useQueimadasI18n();
+
   return (
     <Box
       component="section"
-      aria-label="Painel Metodológico e Atribuições Institucionais"
+      aria-label={qt("methodologyAriaLabel", "fires.methodology")}
       sx={{ mb: 6 }}
     >
       <Box sx={{ ...queimadasStyles.card, p: { xs: 2.5, md: 3.5 } }}>
@@ -32,10 +36,10 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = () => {
               component="h2"
               sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}
             >
-              Metodologia, Fontes de Dados e Atribuições Oficiais
+              {qt("methodologySectionTitle", "fires.methodology")}
             </Typography>
             <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-              Transparência científica sobre coleta, deduplicação e competências legais (AC-005, AC-007)
+              {qt("methodologySectionSubtitle", "fires.methodology")}
             </Typography>
           </Box>
         </Box>
@@ -57,28 +61,28 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = () => {
             >
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <PublicRoundedIcon sx={{ fontSize: 20, color: QUEIMADAS_TOKENS.colors.accentCyan }} />
-                <Typography sx={{ fontWeight: 600 }}>1. Fontes de Dados Oficiais Integradas</Typography>
+                <Typography sx={{ fontWeight: 600 }}>{qt("methodologySourcesHeading", "fires.methodology")}</Typography>
               </Box>
             </AccordionSummary>
             <AccordionDetails>
               <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1.5, lineHeight: 1.6 }}>
-                Os dados disponibilizados nesta plataforma pública são provenientes exclusivamente de entidades científicas e órgãos oficiais do Estado brasileiro:
+                {qt("methodologySourcesLead", "fires.methodology")}
               </Typography>
               <Box component="ul" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, pl: 3, m: 0 }}>
                 <Typography component="li" variant="body2" sx={{ mb: 1 }}>
-                  <strong>INPE (Instituto Nacional de Pesquisas Espaciais):</strong> Programa Queimadas / BDQueimadas, consolidando detecções termais dos satélites de referência (Aqua, Terra, NOAA-20 e GOES-16).
+                  <strong>{qt("methodologyInpeTitle", "fires.methodology")}</strong> {qt("methodologyInpeDesc", "fires.methodology")}
                 </Typography>
                 <Typography component="li" variant="body2" sx={{ mb: 1 }}>
-                  <strong>MapBiomas (Consórcio MapBiomas Fogo):</strong> Monitor do Fogo, fornecendo estimativas de área cicatrizada de queima (hectares) e cobertura do solo por processamento multiespectral mensal.
+                  <strong>{qt("methodologyMapbiomasTitle", "fires.methodology")}</strong> {qt("methodologyMapbiomasDesc", "fires.methodology")}
                 </Typography>
                 <Typography component="li" variant="body2" sx={{ mb: 1 }}>
-                  <strong>IBGE (Instituto Brasileiro de Geografia e Estatística):</strong> Malhas territoriais municipais e estaduais do Censo e divisões geopolíticas do Brasil (Malha Oficial 2024).
+                  <strong>{qt("methodologyIbgeTitle", "fires.methodology")}</strong> {qt("methodologyIbgeDesc", "fires.methodology")}
                 </Typography>
                 <Typography component="li" variant="body2" sx={{ mb: 1 }}>
-                  <strong>MapLibre GL:</strong> Biblioteca de código aberto para renderização cartográfica vetorial interativa de alto desempenho (Licença BSD-3-Clause).
+                  <strong>{qt("methodologyMaplibreTitle", "fires.methodology")}</strong> {qt("methodologyMaplibreDesc", "fires.methodology")}
                 </Typography>
                 <Typography component="li" variant="body2">
-                  <strong>queimadasR:</strong> Especificação e pipeline analítico de integração, normalização e visualização de dados geoespaciais abertos da Arqueatec.
+                  <strong>{qt("methodologyPlatformTitle", "fires.methodology")}</strong> {qt("methodologyPlatformDesc", "fires.methodology")}
                 </Typography>
               </Box>
             </AccordionDetails>
@@ -99,15 +103,15 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = () => {
             >
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <BiotechRoundedIcon sx={{ fontSize: 20, color: QUEIMADAS_TOKENS.colors.accentAmber }} />
-                <Typography sx={{ fontWeight: 600 }}>2. Consolidação e Deduplicação Espaço-Temporal</Typography>
+                <Typography sx={{ fontWeight: 600 }}>{qt("methodologyDedupHeading", "fires.methodology")}</Typography>
               </Box>
             </AccordionSummary>
             <AccordionDetails>
               <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, lineHeight: 1.6 }}>
-                O pipeline elimina primeiro identificadores de origem repetidos. Quando o identificador não existe, aplica a regra <strong>dedup-v1-exata</strong>, considerando duplicados somente os registros com município, coordenadas e instante exatamente iguais. Focos próximos no espaço ou no tempo permanecem distintos.
+                {qt("methodologyDedupP1", "fires.methodology")}
               </Typography>
               <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, mt: 1, lineHeight: 1.6 }}>
-                <strong>Distinção técnica fundamental:</strong> Focos de calor são anomalias termais de superfície detectadas por sensores de infravermelho orbital. <em>Um foco de calor não equivale a um incêndio florestal individualizado</em> e não deve ser confundido com a área total calcinada.
+                {qt("methodologyDedupP2", "fires.methodology")}
               </Typography>
             </AccordionDetails>
           </Accordion>
@@ -126,16 +130,16 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = () => {
               expandIcon={<ExpandMoreIcon sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }} />}
             >
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <VerifiedUserRoundedIcon sx={{ fontSize: 20, color: "#10B981" }} />
-                <Typography sx={{ fontWeight: 600 }}>3. Competências Legais e Finalidade Pública</Typography>
+                <VerifiedUserRoundedIcon sx={{ fontSize: 20, color: ax.accentText }} />
+                <Typography sx={{ fontWeight: 600 }}>{qt("methodologyLegalHeading", "fires.methodology")}</Typography>
               </Box>
             </AccordionSummary>
             <AccordionDetails>
               <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, lineHeight: 1.6 }}>
-                As ações de combate direto a incêndios florestais, fiscalização, aplicação de autuações e medidas sancionatórias ambientais são prerrogativas exclusivas dos órgãos públicos de proteção (Corpos de Bombeiros Militares, ICMBio, IBAMA e Defesas Civis).
+                {qt("methodologyLegalP1", "fires.methodology")}
               </Typography>
               <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, mt: 1, lineHeight: 1.6 }}>
-                Este painel tem finalidade exclusiva de consulta pública, pesquisa e transparência de dados abertos. Os dados não alegam nem atestam eficácia comercial da tecnologia NoFire ou de qualquer solução antichamas, mantendo estrita neutralidade científica e conformidade com a Constituição Federal e legislação ambiental vigente.
+                {qt("methodologyLegalP2", "fires.methodology")}
               </Typography>
             </AccordionDetails>
           </Accordion>

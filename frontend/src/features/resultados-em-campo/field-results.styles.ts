@@ -1,5 +1,6 @@
 import type { Theme } from "@mui/material/styles";
 import type { SxProps } from "@mui/system";
+import { ax } from "../../theme";
 
 /**
  * Padrões de estilos e tokens para a página Resultados em Campo.
@@ -17,7 +18,7 @@ export const FIELD_RESULTS_BREAKPOINTS = {
 
 export const focusVisibleRing: SxProps<Theme> = {
   "&:focus-visible": {
-    outline: "3px solid #059669",
+    outline: `3px solid ${ax.focus}`,
     outlineOffset: 2,
     borderRadius: 1,
   },
@@ -25,7 +26,7 @@ export const focusVisibleRing: SxProps<Theme> = {
 
 export const focusVisibleRingInverted: SxProps<Theme> = {
   "&:focus-visible": {
-    outline: "3px solid #ffffff",
+    outline: `3px solid ${ax.inverseText}`,
     outlineOffset: 2,
     borderRadius: 1,
   },

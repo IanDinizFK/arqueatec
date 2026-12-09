@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
@@ -8,6 +8,7 @@ import Select, { type SelectChangeEvent } from "@mui/material/Select";
 import Typography from "@mui/material/Typography";
 import ButtonGroup from "@mui/material/ButtonGroup";
 import CircularProgress from "@mui/material/CircularProgress";
+import TextField from "@mui/material/TextField";
 import {
   JANELAS_DIAS_VALIDAS,
   type JanelaDias,
@@ -16,6 +17,8 @@ import {
 } from "../model/queimadas";
 import { QUEIMADAS_TOKENS } from "../queimadas.styles";
 import { useQueimadasEstados, useQueimadasMunicipios } from "../hooks/useQueimadasQueries";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export interface QueimadasFilterBarProps {
   readonly filters: QueimadasFiltersState;
@@ -23,36 +26,103 @@ export interface QueimadasFilterBarProps {
   readonly territorioId?: string;
   readonly isDefaultFilters: boolean;
   readonly onJanelaChange: (janela: JanelaDias) => void;
+  readonly onPeriodoPersonalizadoChange: (dataInicio: string, dataFim: string) => void;
   readonly onEstadoChange: (estadoId?: string) => void;
   readonly onMunicipioChange: (municipioId?: string) => void;
   readonly onVoltarBrasil: () => void;
   readonly onVoltarEstado: () => void;
   readonly onResetFilters: () => void;
+  readonly ultimaDataDisponivel?: string;
 }
 
-const LABELS_JANELA: Record<JanelaDias, string> = {
-  1: "24h",
-  30: "30 dias",
-  90: "90 dias",
-  180: "180 dias",
-  365: "1 ano",
-};
+const UM_DIA_MS = 86_400_000;
+
+function hojeIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function deslocarDias(dataIso: string, dias: number): string {
+  const data = new Date(`${dataIso}T00:00:00Z`);
+  data.setUTCDate(data.getUTCDate() + dias);
+  return data.toISOString().slice(0, 10);
+}
 
 export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
   filters,
   tipoTerritorio,
   isDefaultFilters,
   onJanelaChange,
+  onPeriodoPersonalizadoChange,
   onEstadoChange,
   onMunicipioChange,
   onVoltarBrasil,
   onVoltarEstado,
   onResetFilters,
+  ultimaDataDisponivel,
 }) => {
-  const { data: estadosData, isLoading: loadingEstados } = useQueimadasEstados(filters.janelaDias);
+  const { t, qt, formatNumber, formatDate } = useQueimadasI18n();
+
+  const labelsJanela: Record<JanelaDias, string> = {
+    1: qt("window24h", "fires.localized.rollingPeriodSummary", { days: 1 }),
+    30: qt("window30d", "fires.localized.rollingPeriodSummary", { days: 30 }),
+    90: qt("window90d", "fires.localized.rollingPeriodSummary", { days: 90 }),
+    180: qt("window180d", "fires.localized.rollingPeriodSummary", { days: 180 }),
+    365: qt("window365d", "fires.localized.rollingPeriodSummary", { days: 365 }),
+  };
+
+  const dataMaxima = (ultimaDataDisponivel ?? hojeIso()).slice(0, 10);
+  const dataMinima = deslocarDias(dataMaxima, -364);
+  const periodoPersonalizadoAtivo = Boolean(filters.dataInicio && filters.dataFim);
+  const [personalizadoAberto, setPersonalizadoAberto] = useState(periodoPersonalizadoAtivo);
+  const [dataInicio, setDataInicio] = useState(filters.dataInicio ?? deslocarDias(dataMaxima, -29));
+  const [dataFim, setDataFim] = useState(filters.dataFim ?? dataMaxima);
+
+  useEffect(() => {
+    if (filters.dataInicio && filters.dataFim) {
+      setDataInicio(filters.dataInicio);
+      setDataFim(filters.dataFim);
+      setPersonalizadoAberto(true);
+    }
+  }, [filters.dataInicio, filters.dataFim]);
+
+  useEffect(() => {
+    if (!periodoPersonalizadoAtivo && personalizadoAberto) {
+      setDataInicio((atual) => atual > dataMaxima || atual < dataMinima ? deslocarDias(dataMaxima, -29) : atual);
+      setDataFim((atual) => atual > dataMaxima || atual < dataMinima ? dataMaxima : atual);
+    }
+  }, [dataMaxima, dataMinima, periodoPersonalizadoAtivo, personalizadoAberto]);
+
+  const formatarDataCurta = (iso: string) => {
+    try {
+      const d = new Date(`${iso}T00:00:00Z`);
+      return formatDate(d, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+    } catch {
+      return iso.split("-").reverse().join("/");
+    }
+  };
+
+  const erroPeriodo = useMemo(() => {
+    if (!dataInicio || !dataFim) return qt("filterErrTwoDates", "fires.localized.invalidPeriod");
+    if (dataInicio > dataFim) return qt("filterErrStartAfterEnd", "fires.localized.invalidPeriod");
+    if (dataInicio < dataMinima || dataFim > dataMaxima) {
+      return qt("filterErrRange", "fires.localized.invalidPeriod", {
+        min: formatarDataCurta(dataMinima),
+        max: formatarDataCurta(dataMaxima),
+      });
+    }
+    const dias = Math.floor((Date.parse(`${dataFim}T00:00:00Z`) - Date.parse(`${dataInicio}T00:00:00Z`)) / UM_DIA_MS) + 1;
+    if (dias > 365) return qt("filterErrMaxDays", "fires.localized.invalidPeriod");
+    return undefined;
+  }, [dataFim, dataInicio, dataMaxima, dataMinima, qt]);
+
+  const { data: estadosData, isLoading: loadingEstados } = useQueimadasEstados(
+    filters.janelaDias, filters.dataInicio, filters.dataFim
+  );
   const { data: municipiosData, isLoading: loadingMunicipios } = useQueimadasMunicipios(
     filters.estadoId,
-    filters.janelaDias
+    filters.janelaDias,
+    filters.dataInicio,
+    filters.dataFim
   );
 
   const estados = estadosData?.itens ?? [];
@@ -71,7 +141,7 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
   return (
     <Box
       component="section"
-      aria-label="Filtros de análise temporal e territorial"
+      aria-label={t("fires.localized.filtersLabel")}
       sx={{
         backgroundColor: QUEIMADAS_TOKENS.colors.surfaceCard,
         border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
@@ -101,7 +171,7 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
               letterSpacing: "0.05em",
             }}
           >
-            Janela Temporal
+            {qt("temporalWindow", "fires.localized.rollingWindow")}
           </Typography>
           <ButtonGroup
             role="radiogroup"
@@ -118,13 +188,13 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
             }}
           >
             {JANELAS_DIAS_VALIDAS.map((dias) => {
-              const isSelected = filters.janelaDias === dias;
+              const isSelected = !periodoPersonalizadoAtivo && filters.janelaDias === dias;
               return (
                 <Button
                   key={dias}
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={`Janela móvel de ${LABELS_JANELA[dias]}`}
+                  aria-label={qt("rollingWindowAria", "fires.localized.rollingWindow", { window: labelsJanela[dias] })}
                   onClick={() => onJanelaChange(dias)}
                   sx={{
                     minWidth: { xs: "auto", sm: 72 },
@@ -154,10 +224,39 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                     },
                   }}
                 >
-                  {LABELS_JANELA[dias]}
+                  {labelsJanela[dias]}
                 </Button>
               );
             })}
+            <Button
+              role="radio"
+              aria-checked={periodoPersonalizadoAtivo}
+              aria-expanded={personalizadoAberto}
+              aria-controls="filtro-periodo-personalizado"
+              onClick={() => setPersonalizadoAberto((aberto) => !aberto)}
+              sx={{
+                minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
+                px: 2,
+                fontWeight: periodoPersonalizadoAtivo ? 700 : 500,
+                color: periodoPersonalizadoAtivo
+                  ? QUEIMADAS_TOKENS.colors.textInverse
+                  : QUEIMADAS_TOKENS.colors.textPrimary,
+                backgroundColor: periodoPersonalizadoAtivo
+                  ? QUEIMADAS_TOKENS.colors.accentAmber
+                  : QUEIMADAS_TOKENS.colors.surfaceElevated,
+                "&:hover": {
+                  backgroundColor: periodoPersonalizadoAtivo
+                    ? QUEIMADAS_TOKENS.colors.accentAmberHover
+                    : QUEIMADAS_TOKENS.colors.surfaceHover,
+                },
+                "&:focus-visible": {
+                  outline: QUEIMADAS_TOKENS.a11y.focusOutline,
+                  outlineOffset: QUEIMADAS_TOKENS.a11y.focusOutlineOffset,
+                },
+              }}
+            >
+              {t("fires.localized.customPeriod")}
+            </Button>
           </ButtonGroup>
         </Box>
 
@@ -187,13 +286,13 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                 "&.Mui-focused": { color: QUEIMADAS_TOKENS.colors.accentAmber },
               }}
             >
-              Estado / UF
+              {t("fires.localized.state")}
             </InputLabel>
             <Select
               labelId="select-estado-label"
               id="select-estado"
               value={filters.estadoId ?? "BR"}
-              label="Estado / UF"
+              label={t("fires.localized.state")}
               onChange={handleEstadoSelect}
               sx={{
                 minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
@@ -212,16 +311,16 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
               }}
             >
               <MenuItem value="BR">
-                <em>Brasil (Todos os Estados)</em>
+                <em>{t("fires.localized.allBrazil")}</em>
               </MenuItem>
               {loadingEstados && (
                 <MenuItem disabled value="">
-                  <CircularProgress size={16} sx={{ mr: 1 }} /> Carregando estados…
+                  <CircularProgress size={16} sx={{ mr: 1 }} /> {t("fires.localized.loadingStates")}
                 </MenuItem>
               )}
               {estados.map((item) => (
                 <MenuItem key={item.id} value={item.id}>
-                  {item.nome} ({item.focos.toLocaleString("pt-BR")} focos)
+                  {item.nome} ({formatNumber(item.focos)} {qt("fireCountLabel", "fires.localized.mapStatusTerritory")})
                 </MenuItem>
               ))}
             </Select>
@@ -243,13 +342,13 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                 "&.Mui-focused": { color: QUEIMADAS_TOKENS.colors.accentAmber },
               }}
             >
-              Município
+              {t("fires.localized.municipality")}
             </InputLabel>
             <Select
               labelId="select-municipio-label"
               id="select-municipio"
               value={filters.municipioId ?? "ALL"}
-              label="Município"
+              label={t("fires.localized.municipality")}
               onChange={handleMunicipioSelect}
               sx={{
                 minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
@@ -268,16 +367,16 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
               }}
             >
               <MenuItem value="ALL">
-                <em>{filters.estadoId ? "Todos os Municípios do Estado" : "Selecione uma UF primeiro"}</em>
+                <em>{filters.estadoId ? t("fires.localized.allMunicipalities") : t("fires.localized.selectStateFirst")}</em>
               </MenuItem>
               {loadingMunicipios && (
                 <MenuItem disabled value="">
-                  <CircularProgress size={16} sx={{ mr: 1 }} /> Carregando municípios…
+                  <CircularProgress size={16} sx={{ mr: 1 }} /> {t("fires.localized.loadingMunicipalities")}
                 </MenuItem>
               )}
               {municipios.map((item) => (
                 <MenuItem key={item.id} value={item.id}>
-                  {item.nome} ({item.focos.toLocaleString("pt-BR")} focos)
+                  {item.nome} ({formatNumber(item.focos)} {qt("fireCountLabel", "fires.localized.mapStatusTerritory")})
                 </MenuItem>
               ))}
             </Select>
@@ -301,12 +400,12 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                 minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
                 px: 2,
                 color: QUEIMADAS_TOKENS.colors.accentAmber,
-                borderColor: "rgba(228, 71, 43, 0.30)",
+                borderColor: tint(ax.danger, 30),
                 border: "1px solid",
                 textTransform: "none",
                 fontWeight: 600,
                 "&:hover": {
-                  backgroundColor: "rgba(228, 71, 43, 0.08)",
+                  backgroundColor: tint(ax.danger, 8),
                 },
                 "&:focus-visible": {
                   outline: QUEIMADAS_TOKENS.a11y.focusOutline,
@@ -314,7 +413,7 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                 },
               }}
             >
-              ← Voltar ao Estado
+              {t("fires.localized.backToState")}
             </Button>
           )}
 
@@ -340,7 +439,7 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                 },
               }}
             >
-              ← Visão Brasil
+              {t("fires.localized.backToBrazil")}
             </Button>
           )}
 
@@ -364,11 +463,68 @@ export const QueimadasFilterBar: React.FC<QueimadasFilterBarProps> = ({
                 },
               }}
             >
-              Redefinir Filtros
+              {t("fires.reset")}
             </Button>
           )}
         </Box>
       </Box>
+      {personalizadoAberto && (
+        <Box
+          id="filtro-periodo-personalizado"
+          sx={{
+            mt: 2.5,
+            pt: 2.5,
+            borderTop: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "flex-start",
+            gap: 2,
+          }}
+        >
+          <TextField
+            label={t("fires.localized.startDate")}
+            type="date"
+            size="small"
+            value={dataInicio}
+            onChange={(event) => setDataInicio(event.target.value)}
+            error={Boolean(erroPeriodo)}
+            slotProps={{ htmlInput: { min: dataMinima, max: dataMaxima } }}
+            sx={{ minWidth: { xs: "100%", sm: 190 } }}
+          />
+          <TextField
+            label={t("fires.localized.endDate")}
+            type="date"
+            size="small"
+            value={dataFim}
+            onChange={(event) => setDataFim(event.target.value)}
+            error={Boolean(erroPeriodo)}
+            slotProps={{ htmlInput: { min: dataMinima, max: dataMaxima } }}
+            sx={{ minWidth: { xs: "100%", sm: 190 } }}
+          />
+          <Button
+            variant="contained"
+            disabled={Boolean(erroPeriodo)}
+            onClick={() => onPeriodoPersonalizadoChange(dataInicio, dataFim)}
+            sx={{
+              minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
+              backgroundColor: QUEIMADAS_TOKENS.colors.accentAmber,
+              "&:hover": { backgroundColor: QUEIMADAS_TOKENS.colors.accentAmberHover },
+            }}
+          >
+            {t("fires.localized.applyPeriod")}
+          </Button>
+          <Typography
+            role={erroPeriodo ? "alert" : undefined}
+            variant="caption"
+            sx={{ width: "100%", color: erroPeriodo ? "error.main" : QUEIMADAS_TOKENS.colors.textSecondary }}
+          >
+            {erroPeriodo ?? qt("filterPeriodHelp", "fires.localized.invalidPeriod", {
+              min: formatarDataCurta(dataMinima),
+              max: formatarDataCurta(dataMaxima),
+            })}
+          </Typography>
+        </Box>
+      )}
     </Box>
   );
 };

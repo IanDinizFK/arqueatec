@@ -12,22 +12,17 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    {
-      name: "Desktop Chrome (1440x900)",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
-    },
-    {
-      name: "Tablet (768x1024)",
-      use: { ...devices["iPad (gen 7)"], viewport: { width: 768, height: 1024 } },
-    },
-    {
-      name: "Mobile Chrome (375x667)",
-      use: { ...devices["iPhone SE"], viewport: { width: 375, height: 667 } },
-    },
+    ...[
+      { name: "Desktop Chrome (1440x900)", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+      { name: "Tablet (768x1024)", use: { ...devices["iPad (gen 7)"], viewport: { width: 768, height: 1024 } } },
+      { name: "Mobile Chrome (375x667)", use: { ...devices["iPhone SE"], viewport: { width: 375, height: 667 } } },
+    ].flatMap((projeto) => [
+      { ...projeto, name: `${projeto.name} público`, testIgnore: /admin-.*\.spec\.ts/ },
+      { ...projeto, name: `${projeto.name} admin`, testMatch: /admin-.*\.spec\.ts/, use: { ...projeto.use, baseURL: "http://localhost:5174" } },
+    ]),
   ],
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:5173",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    { command: "npm run dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI },
+    { command: "npm run dev:admin", url: "http://localhost:5174/admin", reuseExistingServer: !process.env.CI },
+  ],
 });

@@ -56,9 +56,12 @@ public class ImageContentValidator {
 		Objects.requireNonNull(content, "content");
 		ReadResult readResult = readLimited(content);
 		String contentType = detectContentType(readResult.bytes());
-		DecodedMetadata metadata = inspect(readResult.bytes(), contentType);
-		return new ValidatedImage(readResult.bytes(), contentType, extensionFor(contentType),
-				readResult.bytes().length, metadata.width(), metadata.height(), readResult.sha256());
+		BufferedImage decoded = inspect(readResult.bytes(), contentType);
+		// Armazena-se apenas a versão recodificada: sem metadados (GPS/EXIF) nem conteúdo embutido.
+		ImagemSanitizer.Saneada saneada = ImagemSanitizer.sanear(readResult.bytes(), contentType, decoded, maxBytes);
+		byte[] bytes = saneada.bytes();
+		return new ValidatedImage(bytes, saneada.contentType(), extensionFor(saneada.contentType()), bytes.length,
+				saneada.largura(), saneada.altura(), sha256Hex(bytes));
 	}
 
 	private ReadResult readLimited(InputStream content) throws IOException {
@@ -91,7 +94,7 @@ public class ImageContentValidator {
 		return new ReadResult(bytes.toByteArray(), HexFormat.of().formatHex(digest.digest()));
 	}
 
-	private DecodedMetadata inspect(byte[] bytes, String expectedContentType) {
+	private BufferedImage inspect(byte[] bytes, String expectedContentType) {
 		validateContainer(bytes, expectedContentType);
 		try (ImageInputStream imageInput = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
 			if (imageInput == null) {
@@ -116,7 +119,7 @@ public class ImageContentValidator {
 				if (decoded == null || decoded.getWidth() != width || decoded.getHeight() != height) {
 					throw new ImageCorruptedException();
 				}
-				return new DecodedMetadata(width, height);
+				return decoded;
 			} finally {
 				reader.dispose();
 			}
@@ -221,6 +224,11 @@ public class ImageContentValidator {
 		};
 	}
 
+	private static String sha256Hex(byte[] bytes) {
+		MessageDigest digest = sha256();
+		return HexFormat.of().formatHex(digest.digest(bytes));
+	}
+
 	private static MessageDigest sha256() {
 		try {
 			return MessageDigest.getInstance("SHA-256");
@@ -260,6 +268,4 @@ public class ImageContentValidator {
 	private record ReadResult(byte[] bytes, String sha256) {
 	}
 
-	private record DecodedMetadata(int width, int height) {
-	}
 }

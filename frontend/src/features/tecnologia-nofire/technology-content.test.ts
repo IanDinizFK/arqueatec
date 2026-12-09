@@ -15,7 +15,6 @@ describe("technology-content catalog", () => {
       expect(item.approvalState).toBe("approved");
       expect(item.title).toBeTruthy();
       expect(item.description).toBeTruthy();
-      expect(item.technicalDetail).toBeTruthy();
     }
   });
 
@@ -26,7 +25,6 @@ describe("technology-content catalog", () => {
       expect(item.approvalState).toBe("approved");
       expect(item.title).toBeTruthy();
       expect(item.description).toBeTruthy();
-      expect(item.technicalDetail).toBeTruthy();
     }
   });
 
@@ -37,7 +35,6 @@ describe("technology-content catalog", () => {
       expect(item.approvalState).toBe("approved");
       expect(item.title).toBeTruthy();
       expect(item.description).toBeTruthy();
-      expect(item.technicalDetail).toBeTruthy();
     }
   });
 
@@ -58,5 +55,9 @@ describe("technology-content catalog", () => {
     expect(allText).not.toContain("99.9%");
     expect(allText).not.toContain("100% comprovado");
     expect(allText).not.toContain("certificado iso");
+  });
+
+  it("não deve manter o campo de detalhe técnico removido do conteúdo", () => {
+    expect(JSON.stringify(TECHNOLOGY_CONTENT)).not.toContain("technicalDetail");
   });
 });

@@ -13,33 +13,33 @@ import LandscapeRoundedIcon from "@mui/icons-material/LandscapeRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import type { PainelQueimadasResponse } from "../model/queimadas";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
-import {
-  formatarNumero,
-  formatarVariacaoPercentual,
-  formatarMetricaAmbiental,
-} from "../utils/formatters";
+import { formatarVariacaoPercentual } from "../utils/formatters";
+import { AnimatedNumber } from "./AnimatedNumber";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export interface MetricCardsProps {
   readonly painel?: PainelQueimadasResponse;
 }
 
 export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
+  const { t, qt } = useQueimadasI18n();
   const focos = painel?.focos;
   const medias = painel?.mediasAmbientais ?? painel?.medias;
   const areaQueimada = painel?.areaQueimada;
   const motivoAreaIndisponivel = areaQueimada?.motivoIndisponibilidade;
   const statusAreaIndisponivel = motivoAreaIndisponivel?.includes("Nenhum mês completo")
-    ? "Sem mês completo"
+    ? qt("burnedAreaNoFullMonth", "fires.localized.chartNoData")
     : motivoAreaIndisponivel?.includes("ainda não publicou")
-      ? "Publicação pendente"
-      : "Indisponível";
+      ? qt("burnedAreaPendingPublication", "fires.localized.chartNoData")
+      : qt("unavailable", "fires.localized.chartNoData");
 
   const totalFocos = focos?.total;
   const mediaDiaria = focos?.mediaDiaria;
   const variacao = formatarVariacaoPercentual(focos?.variacaoPercentual);
 
   return (
-    <Box component="section" aria-label="Indicadores consolidados do território" sx={{ mb: 2 }}>
+    <Box component="section" aria-label={qt("metricsAriaLabel", "fires.localized.filtersLabel")} sx={{ mb: 2 }}>
       <Grid container spacing={2.5}>
         {/* Card 1: Total de Focos de Calor */}
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -51,6 +51,15 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               flexDirection: "column",
               justifyContent: "space-between",
               borderLeft: `4px solid ${QUEIMADAS_TOKENS.colors.accentAmber}`,
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -63,7 +72,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                   letterSpacing: "0.05em",
                 }}
               >
-                Focos Detectados
+                {qt("cardDetectedFires", "fires.title")}
               </Typography>
               <LocalFireDepartmentRoundedIcon
                 sx={{ fontSize: 20, color: QUEIMADAS_TOKENS.colors.accentAmber }}
@@ -78,24 +87,24 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                 my: 1,
               }}
             >
-              {formatarNumero(totalFocos)}
+              <AnimatedNumber value={totalFocos} />
             </Typography>
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
               {variacao.sinal === "positivo" && (
-                <TrendingUpRoundedIcon sx={{ fontSize: 16, color: "#EF4444" }} />
+                <TrendingUpRoundedIcon sx={{ fontSize: 16, color: ax.danger }} />
               )}
               {variacao.sinal === "negativo" && (
-                <TrendingDownRoundedIcon sx={{ fontSize: 16, color: "#10B981" }} />
+                <TrendingDownRoundedIcon sx={{ fontSize: 16, color: ax.accentText }} />
               )}
               <Typography
                 variant="caption"
                 sx={{
                   color:
                     variacao.sinal === "positivo"
-                      ? "#B91C1C"
+                      ? ax.danger
                       : variacao.sinal === "negativo"
-                        ? "#047857"
+                        ? ax.accentSolid
                         : QUEIMADAS_TOKENS.colors.textMuted,
                   fontWeight: 600,
                   fontVariantNumeric: "tabular-nums",
@@ -104,7 +113,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                 {variacao.texto}
               </Typography>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-                vs janela anterior
+                {qt("cardVsPreviousWindow", "fires.localized.chartValue")}
               </Typography>
             </Box>
           </Box>
@@ -119,7 +128,16 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
-              borderLeft: "4px solid #38BDF8",
+              borderLeft: `4px solid ${ax.accentSolid}`,
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -132,9 +150,9 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                   letterSpacing: "0.05em",
                 }}
               >
-                Média Diária
+                {qt("cardDailyAverage", "fires.title")}
               </Typography>
-              <SpeedRoundedIcon sx={{ fontSize: 20, color: "#38BDF8" }} />
+              <SpeedRoundedIcon sx={{ fontSize: 20, color: ax.accentText }} />
             </Box>
 
             <Typography
@@ -145,11 +163,11 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                 my: 1,
               }}
             >
-              {formatarNumero(mediaDiaria, 2)}
+              <AnimatedNumber value={mediaDiaria} decimals={2} />
             </Typography>
 
             <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-              focos por dia no período
+              {qt("cardFiresPerDay", "fires.localized.chartValue")}
             </Typography>
           </Box>
         </Grid>
@@ -163,7 +181,16 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
-              borderLeft: "4px solid #F97316",
+              borderLeft: `4px solid ${ax.fireSolid}`,
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -176,9 +203,9 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                   letterSpacing: "0.05em",
                 }}
               >
-                Risco de Fogo Médio
+                {qt("cardFireRisk", "fires.title")}
               </Typography>
-              <Tooltip title="Índice governamental de risco meteorológico de fogo (escala 0 a 1)">
+              <Tooltip title={qt("cardFireRiskTooltip", "fires.localized.chartSummary")}>
                 <HelpOutlineRoundedIcon sx={{ fontSize: 16, color: QUEIMADAS_TOKENS.colors.textMuted }} />
               </Tooltip>
             </Box>
@@ -191,15 +218,17 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                 my: 1,
               }}
             >
-              {medias?.riscoFogo?.valor !== null && medias?.riscoFogo?.valor !== undefined
-                ? formatarNumero(medias.riscoFogo.valor, 2)
-                : "indisponível"}
+              <AnimatedNumber value={medias?.riscoFogo?.valor} decimals={2} fallback={qt("unavailable", "fires.localized.chartNoData")} />
             </Typography>
 
             <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-              {medias?.riscoFogo?.amostras
-                ? `${medias.riscoFogo.amostras.toLocaleString("pt-BR")} amostras válidas`
-                : "Sem amostras no recorte"}
+              {medias?.riscoFogo?.amostras ? (
+                <>
+                  <AnimatedNumber value={medias.riscoFogo.amostras} /> {qt("validSamples", "fires.localized.chartSummary")}
+                </>
+              ) : (
+                qt("noSamplesInArea", "fires.localized.chartNoData")
+              )}
             </Typography>
           </Box>
         </Grid>
@@ -213,7 +242,16 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
-              borderLeft: "4px solid #10B981",
+              borderLeft: `4px solid ${ax.accentSolid}`,
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -226,9 +264,9 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                   letterSpacing: "0.05em",
                 }}
               >
-                Hectares Queimados
+                {qt("cardBurnedHectares", "fires.title")}
               </Typography>
-              <LandscapeRoundedIcon sx={{ fontSize: 20, color: "#10B981" }} />
+              <LandscapeRoundedIcon sx={{ fontSize: 20, color: ax.accentText }} />
             </Box>
 
             <Typography
@@ -239,12 +277,14 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
                 my: 1,
               }}
             >
-              {areaQueimada?.hectares !== null && areaQueimada?.hectares !== undefined
-                ? `${formatarNumero(areaQueimada.hectares)} ha`
-                : statusAreaIndisponivel}
+              <AnimatedNumber
+                value={areaQueimada?.hectares}
+                suffix=" ha"
+                fallback={statusAreaIndisponivel}
+              />
             </Typography>
 
-            <Tooltip title={areaQueimada?.motivoIndisponibilidade ?? "Publicação mensal consolidada pelo MapBiomas Fogo"}>
+            <Tooltip title={areaQueimada?.motivoIndisponibilidade ?? qt("burnedAreaTooltipDefault", "fires.localized.chartSummary")}>
               <Typography
                 variant="caption"
                 sx={{
@@ -258,7 +298,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               >
                 {areaQueimada?.motivoIndisponibilidade
                   ? areaQueimada.motivoIndisponibilidade
-                  : (areaQueimada?.fonte ?? "MapBiomas Fogo (Mensal)")}
+                  : (areaQueimada?.fonte ?? qt("burnedAreaFonteDefault", "fires.localized.chartSummary"))}
               </Typography>
             </Tooltip>
           </Box>
@@ -275,22 +315,39 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, display: "block" }}>
-                Potência Radiativa (FRP Médio)
+                {qt("cardFrpAverage", "fires.title")}
               </Typography>
               <Typography variant="h6" sx={{ ...queimadasStyles.numericValue, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
-                {formatarMetricaAmbiental(medias?.frp?.valor, "MW")}
+                {medias?.frp?.valor !== null && medias?.frp?.valor !== undefined ? (
+                  <AnimatedNumber value={medias.frp.valor} decimals={1} suffix=" MW" />
+                ) : (
+                  qt("unavailable", "fires.localized.chartNoData")
+                )}
               </Typography>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-                {medias?.frp?.amostras
-                  ? `${medias.frp.amostras.toLocaleString("pt-BR")} focos com FRP`
-                  : "Sem dados de sensor"}
+                {medias?.frp?.amostras ? (
+                  <>
+                    <AnimatedNumber value={medias.frp.amostras} /> {qt("cardFiresWithFrp", "fires.localized.chartSummary")}
+                  </>
+                ) : (
+                  t("fires.localized.noSensorData")
+                )}
               </Typography>
             </Box>
-            <LocalFireDepartmentRoundedIcon sx={{ fontSize: 28, color: "rgba(245, 158, 11, 0.4)" }} />
+            <LocalFireDepartmentRoundedIcon sx={{ fontSize: 28, color: tint(ax.fireText, 40) }} />
           </Box>
         </Grid>
 
@@ -302,22 +359,39 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, display: "block" }}>
-                Precipitação Média Acumulada
+                {qt("cardPrecipitationAverage", "fires.title")}
               </Typography>
               <Typography variant="h6" sx={{ ...queimadasStyles.numericValue, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
-                {formatarMetricaAmbiental(medias?.precipitacao?.valor, "mm")}
+                {medias?.precipitacao?.valor !== null && medias?.precipitacao?.valor !== undefined ? (
+                  <AnimatedNumber value={medias.precipitacao.valor} decimals={1} suffix=" mm" />
+                ) : (
+                  qt("unavailable", "fires.localized.chartNoData")
+                )}
               </Typography>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-                {medias?.precipitacao?.amostras
-                  ? `${medias.precipitacao.amostras.toLocaleString("pt-BR")} medições meteorológicas`
-                  : "Sem estações no período"}
+                {medias?.precipitacao?.amostras ? (
+                  <>
+                    <AnimatedNumber value={medias.precipitacao.amostras} /> {qt("meteorologicalMeasurements", "fires.localized.chartSummary")}
+                  </>
+                ) : (
+                  qt("noStationsInPeriod", "fires.localized.chartNoData")
+                )}
               </Typography>
             </Box>
-            <OpacityRoundedIcon sx={{ fontSize: 28, color: "rgba(56, 189, 248, 0.4)" }} />
+            <OpacityRoundedIcon sx={{ fontSize: 28, color: tint(ax.accentText, 40) }} />
           </Box>
         </Grid>
 
@@ -329,20 +403,33 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ painel }) => {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: `0 6px 20px ${ax.shadow}`,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                "&:hover": { transform: "none" },
+              },
             }}
           >
             <Box>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, display: "block" }}>
-                Dias Sem Chuva Médio
+                {qt("cardDryDaysAverage", "fires.title")}
               </Typography>
               <Typography variant="h6" sx={{ ...queimadasStyles.numericValue, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
-                {formatarMetricaAmbiental(medias?.diasSemChuva?.valor, "dias", 0)}
+                {medias?.diasSemChuva?.valor !== null && medias?.diasSemChuva?.valor !== undefined ? (
+                  <AnimatedNumber value={medias.diasSemChuva.valor} decimals={0} suffix={qt("daysSuffix", "fires.localized.chartUnit")} />
+                ) : (
+                  qt("unavailable", "fires.localized.chartNoData")
+                )}
               </Typography>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-                Estiagem estimada na região
+                {qt("estimatedDroughtInRegion", "fires.localized.chartSummary")}
               </Typography>
             </Box>
-            <WbSunnyRoundedIcon sx={{ fontSize: 28, color: "rgba(245, 158, 11, 0.4)" }} />
+            <WbSunnyRoundedIcon sx={{ fontSize: 28, color: tint(ax.fireText, 40) }} />
           </Box>
         </Grid>
       </Grid>

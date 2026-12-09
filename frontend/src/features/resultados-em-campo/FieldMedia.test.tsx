@@ -1,53 +1,62 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { FieldMedia } from "./FieldMedia";
 import type { FieldMediaConfig } from "./field-records";
 
-describe("FieldMedia component", () => {
-  const validMedia: FieldMediaConfig = {
-    url: "https://www.youtube-nocookie.com/embed/valid123",
-    title: "Demonstração em Aceiro",
-    description: "Gravação documentando a barreira após passagem do fogo.",
-    credit: "Registro Técnico — Arqueatec",
-  };
+const availableMedia: FieldMediaConfig = {
+  status: "available",
+  youtubeId: "SmSEZIfDxSU",
+  title: "NOFIRE durante o III ECIF, em Patos (PB)",
+  description: "Registro audiovisual da atividade.",
+  credit: "Arqueatec",
+};
 
-  it("não deve renderizar nada se a mídia não for fornecida (AC-005)", () => {
+describe("FieldMedia", () => {
+  it("não renderiza nada sem configuração", () => {
     const { container } = render(<FieldMedia />);
     expect(container.firstChild).toBeNull();
   });
 
-  it("não deve renderizar nada se approvalState não for 'approved' (AC-004, AC-005)", () => {
-    const { container } = render(
-      <FieldMedia media={validMedia} approvalState={undefined} />
-    );
-    expect(container.firstChild).toBeNull();
-  });
+  it("carrega o player com privacidade aprimorada somente após o clique", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<FieldMedia media={availableMedia} />);
 
-  it("não deve renderizar iframe se a URL contiver 'VIDEO_ID' ou 'placeholder' (AC-005)", () => {
-    const dummyMedia: FieldMediaConfig = {
-      ...validMedia,
-      url: "https://www.youtube.com/embed/VIDEO_ID",
-    };
-
-    const { container } = render(
-      <FieldMedia media={dummyMedia} approvalState="approved" />
-    );
     expect(container.querySelector("iframe")).toBeNull();
-    expect(container.firstChild).toBeNull();
-  });
 
-  it("deve renderizar o título, crédito, iframe e alternativa textual quando os metadados estiverem completos e aprovados (AC-004, AC-006)", () => {
-    const { container } = render(
-      <FieldMedia media={validMedia} approvalState="approved" />
-    );
-
-    expect(screen.getByText("Demonstração em Aceiro")).toBeInTheDocument();
-    expect(screen.getByText(/registro e crédito: registro técnico — arqueatec/i)).toBeInTheDocument();
-    expect(screen.getByText(validMedia.description)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `Reproduzir registro audiovisual: ${availableMedia.title}` }));
 
     const iframe = container.querySelector("iframe");
-    expect(iframe).toBeInTheDocument();
-    expect(iframe).toHaveAttribute("src", validMedia.url);
-    expect(iframe).toHaveAttribute("title", validMedia.title);
+    expect(iframe).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/SmSEZIfDxSU?autoplay=1&rel=0",
+    );
+    expect(iframe).toHaveAttribute("title", availableMedia.title);
+  });
+
+  it("mostra um estado editorial real para o vídeo ainda sem link", () => {
+    render(
+      <FieldMedia
+        media={{
+          status: "comingSoon",
+          title: "NoFire — barreira de proteção contra incêndios",
+          description: "Espaço reservado para o próximo registro.",
+          credit: "Imagens e edição: CMCdigital",
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/vídeo em preparação/i)).toBeInTheDocument();
+    expect(screen.getByText(/cmcdigital/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reproduzir/i })).toBeNull();
+  });
+
+  it("não incorpora um ID inválido", () => {
+    const { container } = render(
+      <FieldMedia media={{ ...availableMedia, youtubeId: "VIDEO_ID" }} />,
+    );
+
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByText(/vídeo em preparação/i)).toBeInTheDocument();
   });
 });

@@ -14,6 +14,8 @@ export interface ConsultaFocosParams {
   readonly janelaDias?: JanelaDias;
   readonly zoom?: number;
   readonly bbox?: string;
+  readonly dataInicio?: string;
+  readonly dataFim?: string;
 }
 
 /**
@@ -23,13 +25,17 @@ export async function obterPainel(
   tipo: TipoTerritorio = "BRASIL",
   territorioId?: string,
   janelaDias: JanelaDias = 30,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  dataInicio?: string,
+  dataFim?: string
 ): Promise<PainelQueimadasResponse> {
   return apiClient<PainelQueimadasResponse>("/public/queimadas/painel", {
     params: {
       tipo,
       territorioId: tipo !== "BRASIL" ? territorioId : undefined,
       janelaDias,
+      dataInicio,
+      dataFim,
     },
     signal,
     cache: "no-store",
@@ -41,10 +47,12 @@ export async function obterPainel(
  */
 export async function listarEstados(
   janelaDias: JanelaDias = 30,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  dataInicio?: string,
+  dataFim?: string
 ): Promise<TerritoriosQueimadasResponse> {
   return apiClient<TerritoriosQueimadasResponse>("/public/queimadas/territorios/estados", {
-    params: { janelaDias },
+    params: { janelaDias, dataInicio, dataFim },
     signal,
     cache: "no-store",
   });
@@ -56,7 +64,9 @@ export async function listarEstados(
 export async function listarMunicipiosDeEstado(
   estadoId: string,
   janelaDias: JanelaDias = 30,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  dataInicio?: string,
+  dataFim?: string
 ): Promise<TerritoriosQueimadasResponse> {
   if (!estadoId || estadoId.trim() === "") {
     throw new Error("Código do estado é obrigatório para listar municípios");
@@ -65,7 +75,7 @@ export async function listarMunicipiosDeEstado(
   return apiClient<TerritoriosQueimadasResponse>(
     `/public/queimadas/territorios/estados/${encodeURIComponent(estadoId.trim())}/municipios`,
     {
-      params: { janelaDias },
+      params: { janelaDias, dataInicio, dataFim },
       signal,
       cache: "no-store",
     }
@@ -86,6 +96,8 @@ export async function consultarFocos(
       janelaDias: params.janelaDias ?? 30,
       zoom: params.zoom ?? 7,
       bbox: params.bbox,
+      dataInicio: params.dataInicio,
+      dataFim: params.dataFim,
     },
     signal,
     cache: "no-store",

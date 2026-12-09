@@ -13,8 +13,13 @@ import CloseIcon from "@mui/icons-material/Close";
 import Toolbar from "@mui/material/Toolbar";
 import Button from "@mui/material/Button";
 import useScrollTrigger from "@mui/material/useScrollTrigger";
-import logo from "../assets/logo.png";
 import { MAIN_NAVIGATION_ITEMS } from "../config/navigation";
+import { getLocalizedPath } from "../i18n/locales";
+import { useI18n } from "../i18n/useI18n";
+import LanguageSelector from "./LanguageSelector";
+import ThemeModeToggle from "./ThemeModeToggle";
+import { BrandLogo } from "./common/BrandLogo";
+import { ax, tint } from "../theme";
 
 const DRAWER_WIDTH = 280;
 
@@ -26,17 +31,21 @@ export default function Header(props: HeaderProps) {
   const { window } = props;
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const location = useLocation();
+  const { locale, t } = useI18n();
   const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 8 });
 
   const handleDrawerToggle = () => setMobileOpen((prev) => !prev);
   const handleDrawerClose = () => setMobileOpen(false);
 
   const isRouteActive = (itemPath: string): boolean => {
+    const normalizedPath = location.pathname.replace(/^\/(en|es)(?=\/|$)/, "") || "/";
     if (itemPath === "/home") {
-      return location.pathname === "/home" || location.pathname === "/";
+      return normalizedPath === "/home" || normalizedPath === "/";
     }
-    return location.pathname === itemPath;
+    return normalizedPath === itemPath;
   };
+
+  const localized = (path: string) => getLocalizedPath(path, locale);
 
   const drawer = (
     <Box
@@ -54,48 +63,38 @@ export default function Header(props: HeaderProps) {
           justifyContent: "space-between",
           px: 2,
           py: 1.5,
-          borderBottom: "1px solid rgba(0,0,0,0.08)",
+          borderBottom: "1px solid",
+          borderColor: ax.border,
         }}
       >
         <Box
           component={Link}
-          to="/home"
+          to={localized("/home")}
           onClick={handleDrawerClose}
-          aria-label="Arqueatec - Ir para início"
+          aria-label={`${t("common.logoAlt")} - ${t("common.home")}`}
           sx={{
             display: "inline-flex",
             alignItems: "center",
             textDecoration: "none",
           }}
         >
-          <Box
-            component="img"
-            src={logo}
-            alt="ArqueaTec"
-            width={78}
-            height={44}
-            sx={{ height: 44, width: "auto", aspectRatio: "666 / 375" }}
-          />
+          <BrandLogo alt={t("common.logoAlt")} width={78} height={44} sx={{ height: 44 }} />
         </Box>
         <IconButton
-          aria-label="Fechar menu de navegação"
+          aria-label={t("common.closeMenu")}
           onClick={handleDrawerClose}
           edge="end"
           sx={{
             minWidth: 44,
             minHeight: 44,
-            color: "text.primary",
-            "&:focus-visible": {
-              outline: "2px solid #1976d2",
-              outlineOffset: 2,
-            },
+            color: ax.text,
           }}
         >
           <CloseIcon aria-hidden="true" />
         </IconButton>
       </Box>
 
-      <Box component="nav" aria-label="Navegação móvel" sx={{ flexGrow: 1, py: 1 }}>
+      <Box component="nav" aria-label={t("nav.mobileLabel")} sx={{ flexGrow: 1, py: 1 }}>
         <List disablePadding>
           {MAIN_NAVIGATION_ITEMS.map((item) => {
             const active = isRouteActive(item.path);
@@ -103,31 +102,29 @@ export default function Header(props: HeaderProps) {
               <ListItem key={item.path} disablePadding>
                 <ListItemButton
                   component={Link}
-                  to={item.path}
+                  to={localized(item.path)}
                   onClick={handleDrawerClose}
                   aria-current={active ? "page" : undefined}
                   sx={{
                     minHeight: 48,
                     px: 2.5,
                     py: 1.25,
-                    color: active ? "primary.main" : "text.primary",
+                    color: active ? ax.accentText : ax.text,
                     fontWeight: active ? 700 : 500,
-                    bgcolor: active ? "rgba(25, 118, 210, 0.08)" : "transparent",
-                    borderLeft: active ? "4px solid" : "4px solid transparent",
-                    borderColor: active ? "primary.main" : "transparent",
+                    bgcolor: active ? ax.accentTint : "transparent",
+                    borderLeft: "4px solid",
+                    borderColor: active ? ax.accentSolid : "transparent",
                     "&:hover": {
-                      bgcolor: active
-                        ? "rgba(25, 118, 210, 0.12)"
-                        : "rgba(0, 0, 0, 0.04)",
+                      bgcolor: active ? tint(ax.accentSolid, 20) : tint(ax.text, 5),
                     },
                     "&:focus-visible": {
-                      outline: "2px solid #1976d2",
+                      outline: `2px solid ${ax.focus}`,
                       outlineOffset: -2,
                     },
                   }}
                 >
                   <ListItemText
-                    primary={item.label}
+                    primary={t(`nav.${item.translationKey}` as "nav.home" | "nav.about" | "nav.technology" | "nav.field" | "nav.fires" | "nav.contact")}
                     primaryTypographyProps={{
                       fontSize: "0.9375rem",
                       fontWeight: active ? 700 : 500,
@@ -143,39 +140,37 @@ export default function Header(props: HeaderProps) {
   );
 
   const container = window !== undefined ? () => window().document.body : undefined;
-  const bg = scrolled ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.78)";
 
   return (
     <Box sx={{ display: "flex" }}>
       <AppBar
         component="header"
         position="fixed"
-        elevation={scrolled ? 4 : 0}
+        elevation={0}
         sx={{
-          bgcolor: bg,
+          bgcolor: ax.headerBg,
           backgroundImage: "none",
-          color: "text.primary",
+          color: ax.text,
           backdropFilter: "saturate(160%) blur(12px)",
           WebkitBackdropFilter: "blur(12px)",
-          borderBottom: "1px solid rgba(0,0,0,0.08)",
+          borderBottom: "1px solid",
+          borderColor: ax.border,
+          boxShadow: scrolled ? `0 4px 18px ${ax.shadow}` : "none",
           transition: "background-color .2s ease, box-shadow .2s ease",
         }}
       >
-        <Toolbar sx={{ minHeight: { xs: 64, sm: 72 } }}>
+        <Toolbar disableGutters sx={{ minHeight: { xs: 64, sm: 72 } }}>
           <Box
             sx={{
               width: "100%",
-              maxWidth: 1440,
-              mx: "auto",
-              px: { xs: 1, sm: 2, md: 4 },
+              px: { xs: 1, sm: 2, md: 3 },
               display: "flex",
               alignItems: "center",
-              justifyContent: "space-between",
             }}
           >
             {/* Botão do menu móvel com área de toque mínima 44x44px (AC-005) */}
             <IconButton
-              aria-label="Abrir menu de navegação"
+              aria-label={t("common.openMenu")}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation-drawer"
               edge="start"
@@ -184,12 +179,8 @@ export default function Header(props: HeaderProps) {
                 mr: 1,
                 minWidth: 44,
                 minHeight: 44,
-                display: { md: "none" },
-                color: "text.primary",
-                "&:focus-visible": {
-                  outline: "2px solid #1976d2",
-                  outlineOffset: 2,
-                },
+                display: { lg: "none" },
+                color: ax.text,
               }}
             >
               <MenuIcon aria-hidden="true" />
@@ -198,44 +189,41 @@ export default function Header(props: HeaderProps) {
             {/* Logo da Arqueatec */}
             <Box
               component={Link}
-              to="/home"
-              aria-label="Arqueatec - Ir para início"
+              to={localized("/home")}
+              aria-label={`${t("common.logoAlt")} - ${t("common.home")}`}
               sx={{
                 display: "flex",
                 alignItems: "center",
                 textDecoration: "none",
                 mr: { xs: 1, md: 4 },
+                flexShrink: 0,
                 "&:focus-visible": {
-                  outline: "2px solid #1976d2",
+                  outline: `2px solid ${ax.focus}`,
                   outlineOffset: 4,
                   borderRadius: 1,
                 },
               }}
             >
-              <Box
-                component="img"
-                src={logo}
-                alt="ArqueaTec"
+              <BrandLogo
+                alt={t("common.logoAlt")}
                 width={96}
                 height={54}
                 fetchPriority="high"
-                sx={{
-                  height: { xs: 36, sm: 48, md: 54 },
-                  width: "auto",
-                  aspectRatio: "666 / 375",
-                  display: "block",
-                }}
+                sx={{ height: { xs: 36, sm: 48, md: 54 } }}
               />
             </Box>
 
             {/* Menu desktop compartilhado com a configuração tipada */}
             <Box
               component="nav"
-              aria-label="Menu principal"
+              aria-label={t("nav.menuLabel")}
               sx={{
-                display: { xs: "none", md: "flex" },
+                display: { xs: "none", lg: "flex" },
                 alignItems: "center",
-                gap: { md: 1, lg: 1.5 },
+                justifyContent: "center",
+                flex: 1,
+                minWidth: 0,
+                gap: { lg: 0.5, xl: 1.5 },
               }}
             >
               {MAIN_NAVIGATION_ITEMS.map((item) => {
@@ -244,14 +232,16 @@ export default function Header(props: HeaderProps) {
                   <Button
                     key={item.path}
                     component={Link}
-                    to={item.path}
+                    to={localized(item.path)}
                     aria-current={active ? "page" : undefined}
                     sx={{
                       minHeight: 44,
-                      px: { md: 1.5, lg: 2 },
-                      color: active ? "primary.main" : "text.primary",
+                      minWidth: 0,
+                      px: { lg: 1, xl: 2 },
+                      color: active ? ax.accentText : ax.text,
                       fontWeight: active ? 700 : 500,
-                      fontSize: { md: "0.875rem", lg: "0.9375rem" },
+                      fontSize: { lg: "0.8125rem", xl: "0.9375rem" },
+                      whiteSpace: "nowrap",
                       position: "relative",
                       "&::after": active
                         ? {
@@ -261,24 +251,26 @@ export default function Header(props: HeaderProps) {
                             left: 12,
                             right: 12,
                             height: 2,
-                            bgcolor: "primary.main",
+                            bgcolor: ax.accentSolid,
                             borderRadius: 1,
                           }
                         : undefined,
                       "&:hover": {
-                        color: "primary.main",
-                        bgcolor: "rgba(25, 118, 210, 0.04)",
-                      },
-                      "&:focus-visible": {
-                        outline: "2px solid #1976d2",
-                        outlineOffset: 2,
+                        color: ax.accentText,
+                        bgcolor: ax.accentTint,
                       },
                     }}
                   >
-                    {item.label}
+                    {t(`nav.${item.translationKey}` as "nav.home" | "nav.about" | "nav.technology" | "nav.field" | "nav.fires" | "nav.contact")}
                   </Button>
                 );
               })}
+            </Box>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, ml: "auto", pl: { lg: 1, xl: 2 }, flexShrink: 0 }}>
+              <Box sx={{ display: { xs: "none", lg: "block" } }}>
+                <LanguageSelector />
+              </Box>
+              <ThemeModeToggle />
             </Box>
           </Box>
         </Toolbar>
@@ -293,17 +285,21 @@ export default function Header(props: HeaderProps) {
         onClose={handleDrawerToggle}
         ModalProps={{ keepMounted: true }}
         sx={{
-          display: { xs: "block", md: "none" },
+          display: { xs: "block", lg: "none" },
           "& .MuiDrawer-paper": {
             boxSizing: "border-box",
             width: DRAWER_WIDTH,
-            bgcolor: "rgba(255,255,255,0.96)",
-            color: "text.primary",
-            backdropFilter: "blur(12px)",
-            borderRight: "1px solid rgba(0,0,0,0.08)",
+            bgcolor: ax.surface,
+            color: ax.text,
+            backgroundImage: "none",
+            borderRight: "1px solid",
+            borderColor: ax.border,
           },
         }}
       >
+        <Box sx={{ display: "flex", justifyContent: "flex-end", px: 2, pt: 1 }}>
+          <LanguageSelector />
+        </Box>
         {drawer}
       </Drawer>
     </Box>

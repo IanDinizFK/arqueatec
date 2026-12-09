@@ -29,6 +29,15 @@ public class PublicImagemController {
 		this.imagemService = imagemService;
 	}
 
+	private static String extensao(String contentType) {
+		return switch (contentType) {
+			case "image/jpeg" -> ".jpg";
+			case "image/png" -> ".png";
+			case "image/webp" -> ".webp";
+			default -> "";
+		};
+	}
+
 	@GetMapping("/{publicId}")
 	@Operation(summary = "Entrega uma imagem ativa")
 	@ApiResponses({
@@ -45,6 +54,10 @@ public class PublicImagemController {
 				.eTag(etag)
 				.cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
 				.header("X-Content-Type-Options", "nosniff")
+				// Mesmo aberta diretamente, a resposta nunca executa script nem carrega recursos.
+				.header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
+				.header("Cross-Origin-Resource-Policy", "same-site")
+				.header("Content-Disposition", "inline; filename=\"" + publicId + extensao(imagem.getContentType()) + "\"")
 				/* O ResourceHttpMessageConverter fecha o InputStreamResource após escrever a resposta. */
 				.body(new InputStreamResource(conteudo.stream()));
 	}

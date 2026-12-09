@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SPEC 026 — conteúdo rico em notícias (AC-026-004, AC-026-005, AC-026-010).
+    Notícias existentes permanecem em TEXTO, sem migração de dados.
+    tb_noticia_imagens registra as figuras do corpo para impedir a exclusão de imagens em uso.
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="noticias-v2-formato-conteudo" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <dbms type="postgresql"/>
+            <not>
+                <columnExists tableName="tb_noticias" columnName="ds_formato_conteudo"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tb_noticias">
+            <column name="ds_formato_conteudo" type="VARCHAR(20)" defaultValue="TEXTO"
+                    remarks="Formato de tx_conteudo: TEXTO (parágrafos por quebra de linha) ou DOCUMENTO_V1 (JSON editorial validado). Sem dado pessoal.">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <sql>ALTER TABLE tb_noticias ADD CONSTRAINT ck_noticias_formato_conteudo CHECK (ds_formato_conteudo IN ('TEXTO','DOCUMENTO_V1'));</sql>
+        <rollback>
+            <sql>ALTER TABLE tb_noticias DROP CONSTRAINT IF EXISTS ck_noticias_formato_conteudo;</sql>
+            <dropColumn tableName="tb_noticias" columnName="ds_formato_conteudo"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="noticias-v2-imagens-conteudo" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <dbms type="postgresql"/>
+            <not>
+                <tableExists tableName="tb_noticia_imagens"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tb_noticia_imagens"
+                     remarks="Imagens referenciadas no corpo (figura) de cada notícia; sem dado pessoal.">
+            <column name="id_noticia_imagem" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_noticia_imagens" nullable="false"/>
+            </column>
+            <column name="fk_noticia_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nu_posicao" type="SMALLINT" remarks="Ordem da figura no corpo (0 a 9).">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fk_imagem_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMPTZ" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="tb_noticia_imagens" columnNames="fk_noticia_id, nu_posicao"
+                             constraintName="uq_noticia_imagens_posicao"/>
+        <sql>ALTER TABLE tb_noticia_imagens ADD CONSTRAINT ck_noticia_imagens_posicao CHECK (nu_posicao BETWEEN 0 AND 9);</sql>
+        <addForeignKeyConstraint baseTableName="tb_noticia_imagens" baseColumnNames="fk_noticia_id"
+                                 constraintName="fk_noticia_imagens_fk_noticia_id"
+                                 referencedTableName="tb_noticias" referencedColumnNames="id_noticia"
+                                 onDelete="CASCADE"/>
+        <addForeignKeyConstraint baseTableName="tb_noticia_imagens" baseColumnNames="fk_imagem_id"
+                                 constraintName="fk_noticia_imagens_fk_imagem_id"
+                                 referencedTableName="tb_imagens" referencedColumnNames="id_imagem"
+                                 onDelete="RESTRICT"/>
+        <createIndex tableName="tb_noticia_imagens" indexName="idx_noticia_imagens_fk_imagem_id">
+            <column name="fk_imagem_id"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="tb_noticia_imagens"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

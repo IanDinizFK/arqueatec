@@ -56,7 +56,11 @@ class PublicImagemControllerTest {
 				.andExpect(header().string("Cache-Control",
 						org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("public"),
 								org.hamcrest.Matchers.containsString("immutable"))))
-				.andExpect(header().string("X-Content-Type-Options", "nosniff"));
+				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.containsString("sandbox")))
+				.andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.containsString("default-src 'none'")))
+				.andExpect(header().string("Cross-Origin-Resource-Policy", "same-site"))
+				.andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("inline; filename=")));
 
 		assertThat(stream.isClosed()).isTrue();
 	}

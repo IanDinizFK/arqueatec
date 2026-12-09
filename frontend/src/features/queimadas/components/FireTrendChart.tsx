@@ -14,7 +14,9 @@ import TableViewRoundedIcon from "@mui/icons-material/TableViewRounded";
 import { BarChart } from "@mui/x-charts/BarChart";
 import type { JanelaInfo, PontoSerieDiaria } from "../model/queimadas";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
-import { formatarData, formatarNumero } from "../utils/formatters";
+import { formatarData } from "../utils/formatters";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export interface FireTrendChartProps {
   readonly serie?: readonly PontoSerieDiaria[];
@@ -22,6 +24,7 @@ export interface FireTrendChartProps {
 }
 
 export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], janela }) => {
+  const { t, qt, formatNumber } = useQueimadasI18n();
   const [viewMode, setViewMode] = useState<"grafico" | "tabela">("grafico");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -39,7 +42,7 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
   return (
     <Box
       component="article"
-      aria-label="Evolução Temporal Diária de Focos de Calor"
+      aria-label={qt("trendAriaLabel", "fires.localized.chartSummary")}
       sx={{
         ...queimadasStyles.card,
         display: "flex",
@@ -66,10 +69,10 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
               component="h3"
               sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}
             >
-              Evolução Diária de Focos
+              {qt("trendTitle", "fires.localized.chartSummary")}
             </Typography>
             <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-              Contagem dia a dia na janela de {janela?.dias ?? 30} dias
+              {qt("trendSubtitle", "fires.localized.chartSummary", { days: janela?.dias ?? 30 })}
             </Typography>
           </Box>
         </Box>
@@ -82,13 +85,13 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
           onClick={() => setViewMode((prev) => (prev === "grafico" ? "tabela" : "grafico"))}
           aria-label={
             viewMode === "grafico"
-              ? "Alternar para tabela de dados acessível"
-              : "Alternar para gráfico de barras"
+              ? qt("trendToggleTableAria", "fires.localized.chartToggleTable")
+              : qt("trendToggleChartAria", "fires.localized.chartToggleChart")
           }
           sx={{
             minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
             color: QUEIMADAS_TOKENS.colors.accentAmber,
-            borderColor: "rgba(228, 71, 43, 0.30)",
+            borderColor: tint(ax.danger, 30),
             border: "1px solid",
             textTransform: "none",
             fontWeight: 600,
@@ -100,7 +103,7 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
             },
           }}
         >
-          {viewMode === "grafico" ? "Ver em Tabela" : "Ver Gráfico"}
+          {viewMode === "grafico" ? t("fires.localized.chartToggleTable") : t("fires.localized.chartToggleChart")}
         </Button>
       </Box>
 
@@ -117,7 +120,7 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
           }}
         >
           <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-            Nenhum registro de foco disponível nesta janela temporal.
+            {t("fires.localized.chartNoData")}
           </Typography>
         </Box>
       ) : viewMode === "grafico" ? (
@@ -138,13 +141,13 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
             series={[
               {
                 data: uData,
-                label: "Focos",
+                label: qt("trendSeriesFires", "fires.title"),
                 color: QUEIMADAS_TOKENS.colors.accentAmber,
-                valueFormatter: (value) => formatarNumero(value),
+                valueFormatter: (value) => formatNumber(value ?? 0),
               },
             ]}
             xAxis={[{ data: xLabels, scaleType: "band" }]}
-            yAxis={[{ valueFormatter: (value: number) => formatarNumero(value) }]}
+            yAxis={[{ valueFormatter: (value: number) => formatNumber(value ?? 0) }]}
             height={320}
             margin={{ top: 20, bottom: 35, left: 45, right: 15 }}
           />
@@ -152,17 +155,17 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
       ) : (
         <Box sx={{ width: "100%", display: "flex", flexDirection: "column" }}>
           <TableContainer sx={{ maxHeight: 320, overflowY: "auto" }}>
-            <Table size="small" aria-label="Tabela acessível de evolução diária de focos">
+            <Table size="small" aria-label={qt("trendTableAria", "fires.localized.chartSummary")}>
               <TableHead>
                 <TableRow sx={{ borderBottom: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}` }}>
                   <TableCell sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 700 }}>
-                    Data
+                    {t("fires.localized.chartDate")}
                   </TableCell>
                   <TableCell
                     align="right"
                     sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 700 }}
                   >
-                    Focos Registrados
+                    {qt("trendHeaderFires", "fires.localized.chartValue")}
                   </TableCell>
                 </TableRow>
               </TableHead>
@@ -187,7 +190,7 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
                           color: QUEIMADAS_TOKENS.colors.accentAmber,
                         }}
                       >
-                        {formatarNumero(item.focos)}
+                        {formatNumber(item.focos)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -205,7 +208,7 @@ export const FireTrendChart: React.FC<FireTrendChartProps> = ({ serie = [], jane
               setRowsPerPage(parseInt(e.target.value, 10));
               setPage(0);
             }}
-            labelRowsPerPage="Linhas:"
+            labelRowsPerPage={qt("paginationRowsPerPage", "fires.localized.chartSummary")}
             sx={{
               color: QUEIMADAS_TOKENS.colors.textSecondary,
               "& .MuiTablePagination-selectIcon": { color: QUEIMADAS_TOKENS.colors.textSecondary },

@@ -8,19 +8,30 @@ import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import type { AtualizacaoInfo, JanelaInfo } from "../model/queimadas";
 import { QUEIMADAS_TOKENS } from "../queimadas.styles";
-import { formatarData, formatarNumero } from "../utils/formatters";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax } from "../../../theme";
 
 export interface DataFreshnessNoticeProps {
   readonly atualizacao?: AtualizacaoInfo;
   readonly janela?: JanelaInfo;
   readonly isFetching?: boolean;
+  readonly personalizado?: boolean;
 }
 
 export const DataFreshnessNotice: React.FC<DataFreshnessNoticeProps> = ({
   atualizacao,
   janela,
   isFetching,
+  personalizado = false,
 }) => {
+  const { t, qt, formatDate, formatNumber } = useQueimadasI18n();
+  const formatarData = (dataIso?: string): string => {
+    if (!dataIso) return t("fires.noData");
+    const data = new Date(`${dataIso}T00:00:00Z`);
+    return Number.isNaN(data.getTime())
+      ? dataIso
+      : formatDate(data, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+  };
   const isDesatualizado = atualizacao?.desatualizado ?? false;
   const dataRef = formatarData(atualizacao?.competencia ?? atualizacao?.data);
   const dataInicio = formatarData(janela?.inicio);
@@ -28,33 +39,24 @@ export const DataFreshnessNotice: React.FC<DataFreshnessNoticeProps> = ({
   const coberturaIncompleta = janela?.completa === false;
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 1.5,
-        mb: 3,
-      }}
-    >
-      {/* Alerta explícito de defasagem (AC-007) sem depender apenas de cor */}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 3 }}>
       {isDesatualizado && (
         <Alert
           severity="warning"
-          icon={<WarningAmberRoundedIcon sx={{ color: "#B45309" }} />}
+          icon={<WarningAmberRoundedIcon sx={{ color: ax.fireText }} />}
           sx={{
-            backgroundColor: "#FFF7ED",
-            color: "#7C2D12",
-            border: "1px solid #FED7AA",
+            backgroundColor: ax.bgAlt,
+            color: ax.fireText,
+            border: `1px solid ${ax.fireSolid}`,
             borderRadius: 2,
             "& .MuiAlert-icon": { alignItems: "center" },
           }}
         >
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            Dados com defasagem temporária de ingestão governamental
+            {qt("delayedData", "fires.localized.delayedData")}
           </Typography>
-          <Typography variant="caption" sx={{ color: "#9A3412", display: "block", mt: 0.5 }}>
-            A base oficial de satélites não disponibilizou dados das últimas 48 horas para este
-            território. Exibindo os últimos dados públicos consolidados processados até {dataRef}.
+          <Typography variant="caption" sx={{ color: ax.fireText, display: "block", mt: 0.5 }}>
+            {qt("delayedDataDescription", "fires.localized.delayedDataDescription", { date: dataRef })}
           </Typography>
         </Alert>
       )}
@@ -62,27 +64,27 @@ export const DataFreshnessNotice: React.FC<DataFreshnessNoticeProps> = ({
       {coberturaIncompleta && (
         <Alert
           severity="warning"
-          icon={<WarningAmberRoundedIcon sx={{ color: "#B45309" }} />}
+          icon={<WarningAmberRoundedIcon sx={{ color: ax.fireText }} />}
           sx={{
-            backgroundColor: "#FFF7ED",
-            color: "#7C2D12",
-            border: "1px solid #FED7AA",
+            backgroundColor: ax.bgAlt,
+            color: ax.fireText,
+            border: `1px solid ${ax.fireSolid}`,
             borderRadius: 2,
             "& .MuiAlert-icon": { alignItems: "center" },
           }}
         >
           <Typography variant="body2" sx={{ fontWeight: 700 }}>
-            Histórico em recomposição — resultados parciais
+            {qt("partialCoverageTitle", "fires.localized.partialCoverageTitle")}
           </Typography>
-          <Typography variant="caption" sx={{ color: "#9A3412", display: "block", mt: 0.5 }}>
-            {formatarNumero(janela?.diasDisponiveis ?? 0)} de {formatarNumero(janela?.dias ?? 0)} dias
-            oficiais já foram processados. Totais, médias, gráficos e rankings desta janela podem
-            aumentar até a carga histórica terminar.
+          <Typography variant="caption" sx={{ color: ax.fireText, display: "block", mt: 0.5 }}>
+            {qt("partialCoverageDescription", "fires.localized.partialCoverageDescription", {
+              available: formatNumber(janela?.diasDisponiveis ?? 0),
+              total: formatNumber(janela?.dias ?? 0),
+            })}
           </Typography>
         </Alert>
       )}
 
-      {/* Faixa de metadados: datas efetivas da janela e status de sincronização */}
       <Box
         sx={{
           display: "flex",
@@ -97,56 +99,32 @@ export const DataFreshnessNotice: React.FC<DataFreshnessNoticeProps> = ({
           border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
         }}
       >
-        {/* Janela temporal efetiva (AC-002) */}
-        <Box
-          role="status"
-          aria-live="polite"
-          sx={{ display: "flex", alignItems: "center", gap: 1 }}
-        >
+        <Box role="status" aria-live="polite" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <InfoOutlinedIcon sx={{ fontSize: 18, color: QUEIMADAS_TOKENS.colors.accentAmber }} />
           <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-            Período analisado:{" "}
-            <Box
-              component="span"
-              sx={{
-                color: QUEIMADAS_TOKENS.colors.textPrimary,
-                fontWeight: 600,
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
+            {qt("analyzedPeriod", "fires.localized.analyzedPeriod")}:{" "}
+            <Box component="span" sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
               {dataInicio} a {dataFim}
             </Box>{" "}
-            ({janela?.dias ?? 30} dias móveis)
+            ({personalizado
+              ? qt("customPeriodSummary", "fires.localized.customPeriodSummary", { days: janela?.dias ?? 0 })
+              : qt("rollingPeriodSummary", "fires.localized.rollingPeriodSummary", { days: janela?.dias ?? 30 })})
           </Typography>
         </Box>
 
-        {/* Status de sincronização com indicador duplo (texto + ícone) */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           {isFetching ? (
             <>
               <CircularProgress size={14} sx={{ color: QUEIMADAS_TOKENS.colors.accentAmber }} />
-              <Typography
-                variant="caption"
-                sx={{
-                  color: QUEIMADAS_TOKENS.colors.accentAmber,
-                  fontWeight: 600,
-                  letterSpacing: "0.02em",
-                }}
-              >
-                Atualizando consulta…
+              <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.accentAmber, fontWeight: 600, letterSpacing: "0.02em" }}>
+                {t("fires.localized.updating")}
               </Typography>
             </>
           ) : (
             <>
-              <CheckCircleOutlineRoundedIcon sx={{ fontSize: 16, color: "#10B981" }} />
+              <CheckCircleOutlineRoundedIcon sx={{ fontSize: 16, color: ax.accentText }} />
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-                Sincronizado até:{" "}
-                <Box
-                  component="span"
-                  sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 500 }}
-                >
-                  {dataRef}
-                </Box>
+                {qt("syncedUntil", "fires.dataUpdated", { date: dataRef })}
               </Typography>
             </>
           )}

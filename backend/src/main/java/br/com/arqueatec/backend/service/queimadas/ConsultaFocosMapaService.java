@@ -55,7 +55,13 @@ public class ConsultaFocosMapaService {
 	@Cacheable(value = QueimadasCacheConfig.CACHE_FOCOS, key = "'focos:' + (#estadoId != null ? #estadoId : 'BR') + ':' + (#janelaDias != null ? #janelaDias : 30) + ':' + (#zoom != null ? #zoom : 7) + ':' + (#bboxStr != null ? #bboxStr : 'ALL')")
 	@Transactional(readOnly = true)
 	public FocosGeoJsonResponse consultarFocos(String estadoId, Integer janelaDias, Integer zoom, String bboxStr) {
-		int janela = QueimadasRequestValidation.validarJanelaDias(janelaDias);
+		return consultarFocos(estadoId, janelaDias, null, null, zoom, bboxStr);
+	}
+
+	@Cacheable(value = QueimadasCacheConfig.CACHE_FOCOS, key = "'focos:' + (#estadoId != null ? #estadoId : 'BR') + ':' + (#janelaDias != null ? #janelaDias : 30) + ':' + (#dataInicio != null ? #dataInicio : 'AUTO') + ':' + (#dataFim != null ? #dataFim : 'AUTO') + ':' + (#zoom != null ? #zoom : 7) + ':' + (#bboxStr != null ? #bboxStr : 'ALL')")
+	@Transactional(readOnly = true)
+	public FocosGeoJsonResponse consultarFocos(String estadoId, Integer janelaDias, LocalDate dataInicio,
+			LocalDate dataFim, Integer zoom, String bboxStr) {
 		int nivelZoom = QueimadasRequestValidation.validarZoom(zoom);
 		QueimadasRequestValidation.BoundingBox bbox = QueimadasRequestValidation.validarBbox(bboxStr);
 
@@ -67,9 +73,10 @@ public class ConsultaFocosMapaService {
 				.filter(r -> r.getLoteValido() != null && r.getCompetencia() != null)
 				.orElseThrow(() -> new QueimadasDataUnavailableException("Dados de focos temporariamente indisponíveis"));
 
-		LocalDate fimCompetencia = retrato.getCompetencia();
-		var fim = fimCompetencia.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-		var inicio = fimCompetencia.minusDays(janela - 1).atStartOfDay(ZoneOffset.UTC).toInstant();
+		QueimadasRequestValidation.PeriodoConsulta periodo = QueimadasRequestValidation.resolverPeriodo(
+				janelaDias, dataInicio, dataFim, retrato.getCompetencia());
+		var fim = periodo.fim().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+		var inicio = periodo.inicio().atStartOfDay(ZoneOffset.UTC).toInstant();
 
 		// 1. Contagem exata no recorte do bbox
 		long totalFocos = focoRepository.contarFocosNoBbox(

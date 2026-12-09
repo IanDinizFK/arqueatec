@@ -65,7 +65,7 @@ public class JwtService {
 				.map(role -> role.getRole().name())
 				.sorted()
 				.toList();
-		Instant expiracao = agora.plus(properties.accessTokenTtl());
+		Instant expiracao = expiracaoAccessToken(agora);
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 				.subject(usuario.getPublicId().toString())
 				.issuer(properties.issuer())
@@ -80,6 +80,11 @@ public class JwtService {
 				.keyId(properties.keyId())
 				.build();
 		return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+	}
+
+	/** Instante de expiração informado ao cliente, igual ao claim exp do JWT. */
+	public Instant expiracaoAccessToken(Instant agora) {
+		return Objects.requireNonNull(agora, "agora").plus(properties.accessTokenTtl());
 	}
 
 	public Jwt validar(String token) {

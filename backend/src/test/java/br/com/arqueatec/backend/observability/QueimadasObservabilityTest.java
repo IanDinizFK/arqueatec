@@ -81,11 +81,11 @@ class QueimadasObservabilityTest {
 	}
 
 	@Test
-	void deveRetornarDownQuandoNaoExisteLoteValido() {
+	void deveRetornarSemDadosQuandoNaoExisteLoteValido() {
 		when(retratoRepository.buscarPorFonteCodigoComLote("INPE")).thenReturn(Optional.empty());
 
 		Health health = healthIndicator.health();
-		assertThat(health.getStatus()).isEqualTo(Status.DOWN);
+		assertThat(health.getStatus()).isEqualTo(QueimadasHealthIndicator.SEM_DADOS);
 		assertThat(health.getDetails().get("motivo")).isEqualTo("Nenhum lote válido publicado no sistema");
 	}
 

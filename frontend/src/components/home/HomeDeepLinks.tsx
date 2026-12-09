@@ -7,13 +7,14 @@ import {
   Paper,
   Stack,
   Typography,
-  alpha,
 } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import AgricultureOutlinedIcon from "@mui/icons-material/AgricultureOutlined";
 import ContactMailOutlinedIcon from "@mui/icons-material/ContactMailOutlined";
 import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
 import { ScrollReveal } from "../common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import { ax, tint } from "../../theme";
 
 /**
  * HomeFieldHighlightCard
@@ -21,6 +22,7 @@ import { ScrollReveal } from "../common/ScrollReveal";
  */
 export const HomeFieldHighlightCard: React.FC = () => {
   const { fieldHighlight } = HOME_APPROVED_CONTENT;
+  const { messages } = useI18n();
 
   return (
     <ScrollReveal variant="fadeUp" threshold={0.1}>
@@ -30,15 +32,15 @@ export const HomeFieldHighlightCard: React.FC = () => {
           sx={{
             p: { xs: 4, sm: 5, md: 6 },
             borderRadius: 4,
-            bgcolor: "#0f172a", // Slate 900
-            color: "#ffffff",
+            bgcolor: ax.inverseBg, // Slate 900
+            color: ax.inverseText,
             position: "relative",
             overflow: "hidden",
             border: "1px solid",
-            borderColor: alpha("#ffffff", 0.1),
+            borderColor: ax.inverseBorder,
             transition: "border-color 0.25s ease, transform 0.25s ease",
             "&:hover": {
-              borderColor: alpha("#22c55e", 0.35),
+              borderColor: tint(ax.inverseLime, 35),
             },
           }}
         >
@@ -52,7 +54,7 @@ export const HomeFieldHighlightCard: React.FC = () => {
               <Stack direction="row" alignItems="center" spacing={1}>
                 <AgricultureOutlinedIcon
                   aria-hidden="true"
-                  sx={{ color: "#4ade80", fontSize: 20 }}
+                  sx={{ color: ax.inverseLime, fontSize: 20 }}
                 />
                 <Typography
                   variant="caption"
@@ -61,10 +63,10 @@ export const HomeFieldHighlightCard: React.FC = () => {
                     fontWeight: 700,
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
-                    color: "#4ade80", // Green 400
+                    color: ax.inverseLime, // Green 400
                   }}
                 >
-                  {fieldHighlight.eyebrow}
+                {messages.home.fieldEyebrow}
                 </Typography>
               </Stack>
 
@@ -74,24 +76,24 @@ export const HomeFieldHighlightCard: React.FC = () => {
                 sx={{
                   fontSize: { xs: "1.5rem", sm: "1.875rem", md: "2.25rem" },
                   fontWeight: 700,
-                  color: "#ffffff",
+                  color: ax.inverseText,
                   lineHeight: 1.25,
                   textWrap: "balance",
                 }}
               >
-                {fieldHighlight.title}
+                {messages.home.fieldTitle}
               </Typography>
 
               <Typography
                 variant="body1"
                 sx={{
-                  color: "#94a3b8", // Slate 400
+                  color: ax.inverseMuted, // Slate 400
                   fontSize: { xs: "1rem", sm: "1.1rem" },
                   lineHeight: 1.6,
                   textWrap: "pretty",
                 }}
               >
-                {fieldHighlight.description}
+                {messages.field.description}
               </Typography>
             </Stack>
 
@@ -102,25 +104,25 @@ export const HomeFieldHighlightCard: React.FC = () => {
                 variant="contained"
                 size="large"
                 endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />}
-                aria-label={`${fieldHighlight.actionLabel || "Acessar"}: aprofundar resultados em campo`}
+                aria-label={messages.home.localized.fieldActionAria.replace("{action}", messages.home.fieldAction)}
                 sx={{
                   minHeight: 48,
                   width: { xs: "100%", md: "auto" },
                   px: 3.5,
-                  bgcolor: "#22c55e", // Green 500
-                  color: "#0f172a",
+                  bgcolor: ax.inverseLime, // Green 500
+                  color: ax.onLime,
                   fontWeight: 700,
                   borderRadius: 2,
                   "&:hover": {
-                    bgcolor: "#16a34a",
+                    bgcolor: ax.limeHover,
                   },
                   "&:focus-visible": {
-                    outline: "3px solid #ffffff",
+                    outline: `3px solid ${ax.inverseText}`,
                     outlineOffset: 2,
                   },
                 }}
               >
-                {fieldHighlight.actionLabel || "Explorar Resultados"}
+                {messages.home.fieldAction}
               </Button>
             </Box>
           </Stack>
@@ -136,6 +138,7 @@ export const HomeFieldHighlightCard: React.FC = () => {
  */
 export const HomeConnectionCard: React.FC = () => {
   const { connection } = HOME_APPROVED_CONTENT;
+  const { messages } = useI18n();
 
   return (
     <ScrollReveal variant="fadeUp" threshold={0.1}>
@@ -145,9 +148,9 @@ export const HomeConnectionCard: React.FC = () => {
         sx={{
           p: { xs: 4, sm: 6 },
           borderRadius: 3,
-          bgcolor: "#f1f5f9", // Slate 100
+          bgcolor: ax.bgAlt, // Slate 100
           border: "1px solid",
-          borderColor: "#cbd5e1",
+          borderColor: ax.border,
           textAlign: { xs: "left", sm: "center" },
         }}
       >
@@ -171,7 +174,7 @@ export const HomeConnectionCard: React.FC = () => {
                 color: "text.secondary",
               }}
             >
-              {connection.eyebrow}
+              {messages.home.connectionEyebrow}
             </Typography>
           </Stack>
 
@@ -186,7 +189,7 @@ export const HomeConnectionCard: React.FC = () => {
               textWrap: "balance",
             }}
           >
-            {connection.title}
+            {messages.home.connectionTitle}
           </Typography>
 
           <Typography
@@ -198,7 +201,7 @@ export const HomeConnectionCard: React.FC = () => {
               textWrap: "pretty",
             }}
           >
-            {connection.description}
+            {messages.contact.description}
           </Typography>
 
           <Box sx={{ pt: 1, width: { xs: "100%", sm: "auto" } }}>
@@ -208,7 +211,7 @@ export const HomeConnectionCard: React.FC = () => {
               variant="contained"
               size="large"
               endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />}
-              aria-label={`${connection.action.label}: entrar em contato com a equipe`}
+              aria-label={messages.home.localized.connectionActionAria.replace("{action}", messages.home.connectionAction)}
               sx={{
                 minHeight: 48,
                 width: { xs: "100%", sm: "auto" },
@@ -221,12 +224,12 @@ export const HomeConnectionCard: React.FC = () => {
                   bgcolor: "primary.dark",
                 },
                 "&:focus-visible": {
-                  outline: "3px solid #1976d2",
+                  outline: `3px solid ${ax.focus}`,
                   outlineOffset: 2,
                 },
               }}
             >
-              {connection.action.label}
+              {messages.home.connectionAction}
             </Button>
           </Box>
         </Stack>
@@ -240,13 +243,14 @@ export const HomeConnectionCard: React.FC = () => {
  * Encapsula os blocos da narrativa pós-credibilidade com ScrollReveal sob demanda.
  */
 export const HomeDeepLinks: React.FC = () => {
+  const { messages } = useI18n();
   return (
     <Box
       component="section"
       aria-labelledby="deep-links-heading"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: "#ffffff",
+        bgcolor: ax.surface,
       }}
     >
       <Container maxWidth="lg">
@@ -264,7 +268,7 @@ export const HomeDeepLinks: React.FC = () => {
                 textWrap: "balance",
               }}
             >
-              Aprofundamento & Aplicação Prática
+              {messages.content["home.deepLinksTitle"]}
             </Typography>
           </ScrollReveal>
 

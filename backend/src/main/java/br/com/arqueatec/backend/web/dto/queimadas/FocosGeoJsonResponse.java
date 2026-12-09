@@ -1,5 +1,7 @@
 package br.com.arqueatec.backend.web.dto.queimadas;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -9,7 +11,8 @@ import java.util.List;
  * Limite contratual de até 2.000 features e sem exposição de chaves internas (AC-007).
  */
 public record FocosGeoJsonResponse(
-		String tipo,
+		/* RFC 7946 exige o membro "type" ("FeatureCollection"); o nome Java segue o padrão PT-BR. */
+		@JsonProperty("type") String tipo,
 		long totalFocos,
 		boolean agrupado,
 		List<FeatureItem> features

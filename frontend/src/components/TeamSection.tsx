@@ -1,12 +1,18 @@
-import { Box, Container, Stack, Typography, alpha } from "@mui/material";
+import { Box, Container, Stack, Typography } from "@mui/material";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import useReveal from "../hooks/useReveal";
+import { ax, tint } from "../theme";
 
 const leadership = [
   {
     name: "Dr. José Yago Rodrigues",
     role: "CEO • Doutor em Ciência de Materiais",
     summary: "Liderança científica e visão estratégica que conduzem a Arqueatec e a formulação do nanobiogel NoFire.",
+  },
+  {
+    name: "Prof. Dr. Severino Alves Júnior",
+    role: "Cofundador & Conselheiro Científico • Pesquisador 1A CNPq",
+    summary: "Professor da UFPE, membro da ABC e liderança em nanotecnologia e biomateriais que deram origem ao NoFire.",
   },
 ];
 
@@ -28,18 +34,18 @@ const coreTeam = [
   },
 ];
 
-const connectorColor = alpha("#8bd3ff", 0.45);
+const connectorColor = tint(ax.accentSolid, 45);
 
 const photoPlaceholderStyles = {
   width: "100%",
   aspectRatio: "1",
   borderRadius: 3,
-  border: `1.5px dashed ${alpha("#c9ecff", 0.45)}`,
-  background: alpha("#021729", 0.5),
+  border: `1.5px dashed ${tint(ax.accentSolid, 45)}`,
+  background: ax.surface,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  color: alpha("#e0f2ff", 0.6),
+  color: tint(ax.text, 60),
   mb: 2,
 };
 
@@ -60,7 +66,7 @@ const TeamSection = () => {
         transition: "transform 0.85s ease, opacity 0.85s ease",
         overflow: "hidden",
         py: { xs: 4, md: 6 },
-        background: "radial-gradient(circle at top right, #060f1c 0%, #031627 55%, #020b15 100%)",
+        background: `radial-gradient(circle at top right, ${ax.bg} 0%, ${ax.bg} 55%, ${ax.bg} 100%)`,
         color: "common.white",
       }}
     >
@@ -86,7 +92,7 @@ const TeamSection = () => {
               sx={{
                 fontWeight: 700,
                 letterSpacing: 2,
-                color: alpha("#84e0ff", 0.75),
+                color: tint(ax.accentText, 75),
               }}
             >
               EQUIPE ARQUEATEC
@@ -105,7 +111,7 @@ const TeamSection = () => {
               variant="body1"
               sx={{
                 maxWidth: 680,
-                color: alpha("#eaf6ff", 0.78),
+                color: tint(ax.text, 78),
               }}
             >
               Uma equipe multidisciplinar que combina pesquisa científica, operações em campo e comunicação estratégica para
@@ -144,12 +150,12 @@ const TeamSection = () => {
                     width: { xs: "min(260px, 100%)", md: 240 },
                     p: { xs: 2.5, md: 3 },
                     borderRadius: 3,
-                    background: alpha("#0b1f36", 0.7),
-                    border: `1px solid ${alpha("#63c5ff", 0.35)}`,
+                    background: ax.surface,
+                    border: `1px solid ${tint(ax.accentSolid, 35)}`,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "flex-start",
-                    boxShadow: `0 18px 44px ${alpha("#01060d", 0.55)}`,
+                    boxShadow: `0 18px 44px ${ax.shadow}`,
                     textAlign: "left",
                     "&::after": {
                       content: '""',
@@ -171,10 +177,10 @@ const TeamSection = () => {
                     <Typography variant="h6" sx={{ fontWeight: 800 }}>
                       {member.name}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ color: alpha("#ff8a50", 0.95), fontWeight: 600 }}>
+                    <Typography variant="subtitle2" sx={{ color: tint(ax.fireText, 95), fontWeight: 600 }}>
                       {member.role}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: alpha("#eaf6ff", 0.78), lineHeight: 1.6 }}>
+                    <Typography variant="body2" sx={{ color: tint(ax.text, 78), lineHeight: 1.6 }}>
                       {member.summary}
                     </Typography>
                   </Stack>
@@ -198,8 +204,8 @@ const TeamSection = () => {
               sx={{
                 width: "2px",
                 height: { xs: 26, md: 34 },
-                background: `linear-gradient(180deg, ${connectorColor} 0%, ${alpha("#ff6f3d", 0.45)} 100%)`,
-                boxShadow: `0 0 18px ${alpha("#59b5ff", 0.3)}`,
+                background: `linear-gradient(180deg, ${connectorColor} 0%, ${tint(ax.fireSolid, 45)} 100%)`,
+                boxShadow: `0 0 18px ${tint(ax.accentSolid, 30)}`,
               }}
             />
 
@@ -233,12 +239,12 @@ const TeamSection = () => {
                     width: { xs: "min(240px, 100%)", sm: 220, md: 220 },
                     p: { xs: 2.2, md: 2.6 },
                     borderRadius: 3,
-                    background: alpha("#071a2c", 0.62),
-                    border: `1px solid ${alpha("#2c9bff", 0.28)}`,
+                    background: ax.surface,
+                    border: `1px solid ${tint(ax.accentSolid, 28)}`,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "flex-start",
-                    boxShadow: `0 16px 36px ${alpha("#01060d", 0.45)}`,
+                    boxShadow: `0 16px 36px ${ax.shadow}`,
                     textAlign: "left",
                     "&::before": {
                       content: '""',
@@ -260,10 +266,10 @@ const TeamSection = () => {
                     <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                       {member.name}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: alpha("#ffab6b", 0.95), fontWeight: 600 }}>
+                    <Typography variant="body2" sx={{ color: tint(ax.fireText, 95), fontWeight: 600 }}>
                       {member.role}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: alpha("#eaf6ff", 0.75), lineHeight: 1.6 }}>
+                    <Typography variant="body2" sx={{ color: tint(ax.text, 75), lineHeight: 1.6 }}>
                       {member.summary}
                     </Typography>
                   </Stack>

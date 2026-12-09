@@ -106,8 +106,9 @@ public class AdminNoticiaController {
 	public ResponseEntity<AdminNoticiaResponse> criar(@Valid @RequestBody CriarNoticiaRequest request,
 			Authentication authentication) {
 		Noticia noticia = noticiaService.criar(request.slug(), request.tag(), request.titulo(), request.resumo(),
-				request.conteudo(), request.dataPublicacao(), request.imagemPublicId(), request.imagemAlt(),
-				request.destino(), request.ordem(), request.estado(), resolverAutorId(authentication));
+				request.conteudo(), request.formatoConteudo(), request.dataPublicacao(), request.imagemPublicId(),
+				request.imagemAlt(),
+				request.destino(), request.ordem(), request.estado(), resolverAutorId(authentication), request.contextoPublicacao());
 		return ResponseEntity.status(HttpStatus.CREATED).body(noticiaMapper.toAdminResponse(noticia));
 	}
 
@@ -125,9 +126,10 @@ public class AdminNoticiaController {
 	public ResponseEntity<AdminNoticiaResponse> atualizar(@PathVariable UUID publicId,
 			@Valid @RequestBody AtualizarNoticiaRequest request, Authentication authentication) {
 		Noticia noticia = noticiaService.atualizar(publicId, request.versao(), request.slug(), request.tag(),
-				request.titulo(), request.resumo(), request.conteudo(), request.dataPublicacao(),
+				request.titulo(), request.resumo(), request.conteudo(), request.formatoConteudo(),
+				request.dataPublicacao(),
 				request.imagemPublicId(), request.imagemAlt(), request.destino(), request.ordem(), request.estado(),
-				resolverAutorId(authentication));
+				resolverAutorId(authentication), request.contextoPublicacao());
 		return ResponseEntity.ok(noticiaMapper.toAdminResponse(noticia));
 	}
 

@@ -1,29 +1,79 @@
 services:
+  # Borda HTTPS (spec 031): único serviço com portas no host.
+  #   https://${ARQUEATEC_DOMAIN}                       -> site público
+  #   https://${ARQUEATEC_DOMAIN}:${ADMIN_HTTPS_PORT}   -> painel (só IPs de ARQUEATEC_ADMIN_ALLOWED_IPS)
+  edge:
+    build:
+      context: ..
+      dockerfile: .devops/edge.Dockerfile
+    container_name: arqueatec-edge
+    ports:
+      - "80:80"
+      - "443:443"
+      - "${ADMIN_HTTPS_PORT:-8443}:${ADMIN_HTTPS_PORT:-8443}"
+    environment:
+      - TZ=America/Sao_Paulo
+      - ARQUEATEC_DOMAIN=${ARQUEATEC_DOMAIN:?Defina ARQUEATEC_DOMAIN}
+      - ADMIN_HTTPS_PORT=${ADMIN_HTTPS_PORT:-8443}
+      - ARQUEATEC_ADMIN_ALLOWED_IPS=${ARQUEATEC_ADMIN_ALLOWED_IPS:-}
+    volumes:
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-webroot:/var/www/certbot:ro
+    depends_on:
+      - frontend
+      - admin
+    restart: unless-stopped
+
+  # Emite e renova o certificado Let's Encrypt de ${ARQUEATEC_DOMAIN} e www pelo desafio HTTP.
+  certbot:
+    image: certbot/certbot:latest
+    container_name: arqueatec-certbot
+    entrypoint: ["/bin/sh", "/opt/arqueatec/certbot-renovacao.sh"]
+    environment:
+      - ARQUEATEC_DOMAIN=${ARQUEATEC_DOMAIN:?Defina ARQUEATEC_DOMAIN}
+      - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL:?Defina LETSENCRYPT_EMAIL}
+      - LETSENCRYPT_STAGING=${LETSENCRYPT_STAGING:-false}
+    volumes:
+      - ./edge/certbot-renovacao.sh:/opt/arqueatec/certbot-renovacao.sh:ro
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+    depends_on:
+      - edge
+    restart: unless-stopped
+
   frontend:
     build:
-      context: .
-      dockerfile: frontend.Dockerfile
+      context: ..
+      dockerfile: .devops/frontend.Dockerfile
     container_name: arqueatec-frontend
-    ports:
-      - "90:80"
+    # Sem portas no host: acessado só pela borda.
     environment:
       - TZ=America/Sao_Paulo
       - VITE_CARTO_BASEMAPS_API_KEY=${VITE_CARTO_BASEMAPS_API_KEY:-}
       - NGINX_ENVSUBST_OUTPUT_DIR=/usr/share/nginx/html
     restart: unless-stopped
 
+  admin:
+    build:
+      context: ..
+      dockerfile: .devops/admin.Dockerfile
+    container_name: arqueatec-admin
+    # Sem portas no host: acessado só pela borda, na porta do painel.
+    depends_on:
+      - backend
+    restart: unless-stopped
+
   postgres:
     image: postgres:15-alpine
     container_name: arqueatec-postgres
+    shm_size: 512m
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-arqueatec_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arqueatec_pass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-arqueatec}
       TZ: America/Sao_Paulo
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT:-5433}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-arqueatec_user} -d ${POSTGRES_DB:-arqueatec}"]
       interval: 5s
@@ -34,33 +84,45 @@ services:
 
   backend:
     build:
-      context: .
-      dockerfile: backend.Dockerfile
+      context: ..
+      dockerfile: .devops/backend.Dockerfile
     container_name: arqueatec-backend
-    ports:
-      - "${BACKEND_PORT:-9082}:8080"
     mem_limit: ${BACKEND_MEMORY_LIMIT:-2g}
     environment:
       - TZ=America/Sao_Paulo
-      - SPRING_PROFILES_ACTIVE=local
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:?Defina o profile explicitamente}
       - ARQUEATEC_SERVER_PORT=8080
       - ARQUEATEC_DB_URL=jdbc:postgresql://postgres:5432/arqueatec
       - ARQUEATEC_DB_USERNAME=${POSTGRES_USER:-arqueatec_user}
-      - ARQUEATEC_DB_PASSWORD=${POSTGRES_PASSWORD:-arqueatec_pass}
+      - ARQUEATEC_DB_PASSWORD=${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
       - ARQUEATEC_IMAGE_ROOT=/app/uploads
+      # Sessão do painel (specs 025 e 031): cookie de refresh, CORS e verificação de origem só
+      # aceitam a origem do painel publicada pela borda.
+      - ARQUEATEC_AUTH_ALLOWED_ORIGINS=${ARQUEATEC_AUTH_ALLOWED_ORIGINS:-https://${ARQUEATEC_DOMAIN}:${ADMIN_HTTPS_PORT:-8443}}
+      - ARQUEATEC_REFRESH_COOKIE_SECURE=true
+      # Primeiro administrador (spec 014): e-mail + hash BCrypt só no .env da VM; volte para false após criar.
+      - ARQUEATEC_BOOTSTRAP_ENABLED=${ARQUEATEC_BOOTSTRAP_ENABLED:-false}
+      - ARQUEATEC_BOOTSTRAP_ADMIN_EMAIL=${ARQUEATEC_BOOTSTRAP_ADMIN_EMAIL:-}
+      - ARQUEATEC_BOOTSTRAP_ADMIN_PASSWORD_HASH=${ARQUEATEC_BOOTSTRAP_ADMIN_PASSWORD_HASH:-}
       - ARQUEATEC_JWT_ISSUER=arqueatec-api
       - ARQUEATEC_JWT_AUDIENCE=arqueatec-admin
       - ARQUEATEC_JWT_KEY_ID=current
-      - ARQUEATEC_JWT_PRIVATE_KEY=${ARQUEATEC_JWT_PRIVATE_KEY:-MIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQC58271SP4nZs0tTsPjcJ2y/TdruLWO2TNG9okz0sYOPmD2AenIiBG1kNpghmlw/SDJYvPloKg4GEVV7AQVMaj6cArAoL+dtFOSK+hZPWhMaoFbrDyY/MDXJPZduncfqCXtPYrt5tk7eRVDj8I/aptyzuw4IfNrSUruRh9lbyVCI6LUmwfdKqWYfrQkcYTCHiYutk2OnNU1IzJ24B0RFtCV7KeBJPmgL+ZanMu4JoB9HzWyAkvxjVHISiCWKnejRWxWTbsLybja5B2W+fdXd6YCcY7ORLJ3Gn9R1SlTawt29rx/RsTsL2aH663fkzSVCszUQL+A0ZUx2jIhUfr/HE0dAgMBAAECggEBAKC7jHjXfGEAmnAEeoy5hob2HBawFbgBhTJc3mH+WhZr0xIyuysMewpPyIPRC4mQM+v/7cTaZy39xMktdqX/RAoeGR1Clf8ypV5fN7sTunj7Qw/DxKmVKPePSqngCSJDDW2RWeqkNbgTxM6ekBCTDQVjWYp3xlpBg1SNJoxeU31jpzC0QNh5k9njh+cYRTHjRaK+nu0Am5LVrkyvm1HF6PonbBqxWdeQM7SVxhJzhXGry2oq48qr7FMmGrkQNFWKpH6vAlfsNRycpi4bZazaKnZkCcyL6FfLBgYP9CuIT0rjL3+3brLAgMI86l6TrkCx44vNB+lhql9nTcrnhN7WQp0CgYEAxQvHvxIVYKdaJsckHK7aIEeVfwhRLpAuZY5t5Q2kwvOOiOYqsZNr/slTe8+jYxLqA/8g+mJi/Z3daxLR74dwky5icCGe4AYrJtBcW+4PSNVvwpMaBMQYrn/Fq6QfZEtAKVjvC8aIHSHHNNmbr7j2GqcFbFjfy8qzuEAs8xBN5UMCgYEA8ZXaVzOGjTDGHSmahLY4g+KQEBfhBpdI8vvg522NSm3HEH3p3s5TRBCEqr6pvDfYqoQQ3R+Lw5+WmMQ/s8JpuVAtVqj5FT883NLyD2ffNY4CxL2K9R6ojA7mkeH6pSwlFQFawO6901E2MHDGR7XtAjFHOGRvF5wBsvoPspIerh8CgYEArQRYAqzVOoYXwZ7wVYMuolNYsC9UYSdWpfO3CP2+4zNKv2giqsPAevq6JCfA1jiAZLv7b/893mVkSyU+Uy1Aqut6oezTfO/NqgogXtQcdZ57wIS7vt2UsnwczEaTDdSJZQTi+Rr831+OdBhy/IvTBLoNKAKtl1rIDYvELDTvwNMCgYEAjH9cBc6/d6lf7mHdrUTURU8j/VgF1HFzSWzW9YCu5RRG6v5vXtabckAxB6Puzrmj1jcMH61S+Sf8y0eGzKJKHi3U0Etg4MxwNvSvNepw05KNZaHeCIQV/a5ExZ6oyBqOTlMFVqMB3r2iSDWt+tKAzf+erdsrCI4AJvhq3K1CDn0CgYAjsnJxQ+uH2q4DkXx6JPkyiRe83++ycil3t4bnC9DsSTomoYcvhUh92NvBlo2BbN/3xwqqsBT4hHMyrvjFhsCEd59G5brTtR8ry4YatplI+JZ5C3Xu2y0jGw2rSxs1ZDwZ/7OriLh6WC7uhmTQrjKFXNFzCA3Syk7tdEfY/L1Zxw==}
-      - ARQUEATEC_JWT_PUBLIC_KEY=${ARQUEATEC_JWT_PUBLIC_KEY:-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAufNu9Uj+J2bNLU7D43Cdsv03a7i1jtkzRvaJM9LGDj5g9gHpyIgRtZDaYIZpcP0gyWLz5aCoOBhFVewEFTGo+nAKwKC/nbRTkivoWT1oTGqBW6w8mPzA1yT2Xbp3H6gl7T2K7ebZO3kVQ4/CP2qbcs7sOCHza0lK7kYfZW8lQiOi1JsH3SqlmH60JHGEwh4mLrZNjpzVNSMyduAdERbQleyngST5oC/mWpzLuCaAfR81sgJL8Y1RyEoglip3o0VsVk27C8m42uQdlvn3V3emAnGOzkSydxp/UdUpU2sLdva8f0bE7C9mh+ut35M0lQrM1EC/gNGVMdoyIVH6/xxNHQIDAQAB}
+      - ARQUEATEC_JWT_PRIVATE_KEY=${ARQUEATEC_JWT_PRIVATE_KEY:?Defina a chave privada JWT}
+      - ARQUEATEC_JWT_PUBLIC_KEY=${ARQUEATEC_JWT_PUBLIC_KEY:?Defina a chave publica JWT}
       - JAVA_OPTS=${BACKEND_JAVA_OPTS:--Xms256m -Xmx1280m -XX:+UseG1GC -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp -Djava.security.egd=file:/dev/./urandom}
     depends_on:
       postgres:
         condition: service_healthy
+    # Imagens enviadas pelo painel ficam no disco da VM, fora das pastas servidas pelo nginx, e só
+    # saem pelo backend (/api/v1/public/imagens/{uuid}) depois de validadas e recodificadas.
+    # Padrão: volume nomeado existente (preserva o que já foi enviado). Para um diretório do host,
+    # defina ARQUEATEC_UPLOADS_DIR=/srv/arqueatec/uploads (dono UID 1001, permissão 700).
     volumes:
-      - uploads-data:/app/uploads
+      - ${ARQUEATEC_UPLOADS_DIR:-uploads-data}:/app/uploads
     restart: unless-stopped
 
 volumes:
   postgres-data:
   uploads-data:
+  letsencrypt:
+  certbot-webroot:

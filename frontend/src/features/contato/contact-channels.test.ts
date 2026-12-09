@@ -38,9 +38,11 @@ describe("contact-channels data catalog", () => {
     });
   });
 
-  it("deve fornecer declaração explícita de privacidade sem coleta de dados (AC-001)", () => {
-    expect(PRIVACY_STATEMENT.title).toContain("Contato Direto");
-    expect(PRIVACY_STATEMENT.description).toContain("não contém formulários de captura");
+  it("deve informar finalidade, retenção e ausência de confirmação automática", () => {
+    expect(PRIVACY_STATEMENT.title).toContain("finalidade definida");
+    expect(PRIVACY_STATEMENT.description).toContain("responder à sua solicitação");
+    expect(PRIVACY_STATEMENT.description).toContain("até 180 dias");
+    expect(PRIVACY_STATEMENT.description).toContain("não envia confirmação automática por e-mail");
   });
 
   it("deve conter tópicos de orientação para agilidade no primeiro contato", () => {

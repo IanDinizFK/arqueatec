@@ -88,6 +88,15 @@ describe("QuemSomos page component", () => {
 
     // Outros integrantes
     expect(
+      screen.getByRole("heading", { level: 3, name: /severino alves/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: /currículo lattes de prof\. dr\. severino alves júnior/i,
+      })
+    ).toHaveAttribute("href", "http://lattes.cnpq.br/9563158536061549");
+
+    expect(
       screen.getByRole("heading", { level: 3, name: /brenda violane/i })
     ).toBeInTheDocument();
 

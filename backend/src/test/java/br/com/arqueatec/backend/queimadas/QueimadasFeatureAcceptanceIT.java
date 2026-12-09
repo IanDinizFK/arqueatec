@@ -22,7 +22,13 @@ import br.com.arqueatec.backend.service.queimadas.PublicacaoLoteQueimadaService;
 import br.com.arqueatec.backend.service.queimadas.ResultadoColetaQueimada;
 import br.com.arqueatec.backend.web.dto.queimadas.PainelQueimadasResponse;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -32,12 +38,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,8 +60,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Transactional
+@Timeout(60)
 class QueimadasFeatureAcceptanceIT extends PostgresIntegrationTest {
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private CacheManager cacheManager;
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -92,6 +104,23 @@ class QueimadasFeatureAcceptanceIT extends PostgresIntegrationTest {
 
 	@Autowired
 	private AreaMensalQueimadaRepository areaRepository;
+
+	@BeforeEach
+	@AfterEach
+	void limparDadosQueimadas() {
+		// Sem @Transactional de classe: cada teste confirma como em producao, entao a limpeza e explicita
+		// e na ordem inversa das FKs. As fontes permanecem (semeadas pelo Liquibase).
+		for (String tabela : List.of("tb_queimadas_retratos", "tb_queimadas_areas_mensais",
+				"tb_queimadas_agregados_diarios", "tb_queimadas_focos", "tb_queimadas_lotes")) {
+			jdbcTemplate.update("DELETE FROM " + tabela);
+		}
+		for (String nome : cacheManager.getCacheNames()) {
+			Cache cache = cacheManager.getCache(nome);
+			if (cache != null) {
+				cache.clear();
+			}
+		}
+	}
 
 	@Test
 	@DisplayName("AC-005: Ingestão de CSV com múltiplos satélites, UUID repetido, fallback exato e métricas nulas")
@@ -238,7 +267,7 @@ class QueimadasFeatureAcceptanceIT extends PostgresIntegrationTest {
 						.param("janelaDias", "30")
 						.accept(MediaType.APPLICATION_JSON))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.territorios").isArray());
+				.andExpect(jsonPath("$.itens").isArray());
 
 		// 4. GET /focos -> GeoJSON FeatureCollection RFC 7946
 		mockMvc.perform(get("/api/v1/public/queimadas/focos")
@@ -249,8 +278,8 @@ class QueimadasFeatureAcceptanceIT extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.type").value("FeatureCollection"))
 				.andExpect(jsonPath("$.features").isArray());
 
-		// 5. GET /geometrias/ibge-2024/{z}/{x}/{y}.mvt -> valida endpoint MVT
-		mockMvc.perform(get("/api/v1/public/queimadas/geometrias/ibge-2024/7/62/64.mvt")
+		// 5. GET /geometrias/ibge-2024/{z}/{x}/{y}.mvt -> valida endpoint MVT (único tile empacotado: 0/0/0)
+		mockMvc.perform(get("/api/v1/public/queimadas/geometrias/ibge-2024/0/0/0.mvt")
 						.accept("application/vnd.mapbox-vector-tile", "application/x-protobuf"))
 				.andExpect(status().isOk());
 	}

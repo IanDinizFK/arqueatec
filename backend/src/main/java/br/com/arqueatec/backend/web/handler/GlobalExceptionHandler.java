@@ -1,12 +1,14 @@
 package br.com.arqueatec.backend.web.handler;
 
 import br.com.arqueatec.backend.exception.BusinessException;
+import br.com.arqueatec.backend.exception.ConteudoNoticiaInvalidoException;
 import br.com.arqueatec.backend.exception.ColaboradorEstadoInvalidoException;
 import br.com.arqueatec.backend.exception.ColaboradorImagemInvalidaException;
 import br.com.arqueatec.backend.exception.ColaboradorPaginacaoInvalidaException;
 import br.com.arqueatec.backend.exception.ColaboradorPublicacaoInvalidaException;
 import br.com.arqueatec.backend.exception.ConflictException;
 import br.com.arqueatec.backend.exception.ContatoEmailStateException;
+import br.com.arqueatec.backend.exception.ContatoExportacaoLimiteException;
 import br.com.arqueatec.backend.exception.ContatoRateLimitException;
 import br.com.arqueatec.backend.exception.ContatoRejeitadoException;
 import br.com.arqueatec.backend.exception.ImageCorruptedException;
@@ -130,6 +132,27 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(BusinessException.class)
 	public ResponseEntity<ProblemDetail> handleBusiness(BusinessException exception, HttpServletRequest request) {
 		return problem(HttpStatus.UNPROCESSABLE_ENTITY, exception.getCode(), exception.getMessage(), request, List.of());
+	}
+
+	/** Documento editorial rejeitado (spec 026): 400 com o caminho de cada campo, sem ecoar o conteúdo. */
+	@ExceptionHandler(ConteudoNoticiaInvalidoException.class)
+	public ResponseEntity<ProblemDetail> handleConteudoNoticiaInvalido(ConteudoNoticiaInvalidoException exception,
+			HttpServletRequest request) {
+		List<FieldError> fieldErrors = exception.getCampos().stream()
+				.map(campo -> new FieldError(campo.campo(), campo.mensagem()))
+				.toList();
+		return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", exception.getMessage(), request, fieldErrors);
+	}
+
+	@ExceptionHandler(ContatoExportacaoLimiteException.class)
+	public ResponseEntity<ProblemDetail> handleContactExportLimit(ContatoExportacaoLimiteException exception,
+			HttpServletRequest request) {
+		ResponseEntity<ProblemDetail> base = problem(HttpStatus.UNPROCESSABLE_ENTITY, exception.getCode(),
+				exception.getMessage(), request, List.of());
+		ProblemDetail detail = base.getBody();
+		detail.setProperty("limite", exception.getLimite());
+		detail.setProperty("encontrados", exception.getEncontrados());
+		return base;
 	}
 
 	@ExceptionHandler({ContatoRejeitadoException.class, ContatoEmailStateException.class})

@@ -28,7 +28,7 @@ public class SolicitacaoContato {
  @Column(name="updated_by") private Long atualizadoPor;
  @Column(name="deleted_at") private Instant excluidoEm;
  @Column(name="deleted_by") private Long excluidoPor;
- @OneToMany(mappedBy="solicitacao",cascade=CascadeType.ALL,orphanRemoval=true) @OrderBy("ordem asc") private List<ProdutoContato> produtos=new ArrayList<>();
+ @org.hibernate.annotations.BatchSize(size=500) @OneToMany(mappedBy="solicitacao",cascade=CascadeType.ALL,orphanRemoval=true) @OrderBy("ordem asc") private List<ProdutoContato> produtos=new ArrayList<>();
  @OneToOne(mappedBy="solicitacao",cascade=CascadeType.ALL,orphanRemoval=true,fetch=FetchType.LAZY) private ConsentimentoContato consentimento;
  @OneToOne(mappedBy="solicitacao",cascade=CascadeType.ALL,orphanRemoval=true,fetch=FetchType.LAZY) private EmailOutbox outbox;
  protected SolicitacaoContato() {}

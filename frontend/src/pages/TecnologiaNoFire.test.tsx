@@ -16,7 +16,7 @@ describe("TecnologiaNoFire page component", () => {
     expect(mainHeading).toHaveTextContent(/tecnologia exclusiva/i);
 
     expect(screen.getByText(/ciência aplicada à proteção ativa nofire/i)).toBeInTheDocument();
-    expect(screen.getByText(/nanotecnologia antichamas/i)).toBeInTheDocument();
+    expect(screen.getByText(/barreiras retardantes e inibir o avanço do fogo/i)).toBeInTheDocument();
     expect(screen.getByText(/tecnologia patenteada & rigor científico/i)).toBeInTheDocument();
   });
 
@@ -55,12 +55,12 @@ describe("TecnologiaNoFire page component", () => {
 
     // Exemplo de benefício
     expect(
-      screen.getByRole("heading", { level: 3, name: /inibição ativa e retardamento térmico/i })
+      screen.getByRole("heading", { level: 3, name: /inibição e retardo da combustão/i })
     ).toBeInTheDocument();
 
     // Exemplo de aplicação
     expect(
-      screen.getByRole("heading", { level: 3, name: /faixas de proteção em lavouras e palhadas/i })
+      screen.getByRole("heading", { level: 3, name: /proteção de lavouras/i })
     ).toBeInTheDocument();
 
     // Exemplo de etapa de funcionamento
@@ -99,5 +99,15 @@ describe("TecnologiaNoFire page component", () => {
     expect(container.querySelector("iframe")).toBeNull();
     expect(container.querySelector("video")).toBeNull();
     expect(screen.queryByText(/99\.9%/i)).toBeNull();
+  });
+
+  it("não deve renderizar contêineres vazios de detalhe técnico", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <TecnologiaNoFire />
+      </MemoryRouter>
+    );
+
+    expect(container.querySelectorAll("p:empty, span:empty")).toHaveLength(0);
   });
 });

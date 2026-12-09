@@ -8,6 +8,8 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import ShareIcon from "@mui/icons-material/Share";
+import { useI18n } from "../i18n/useI18n";
+import type { Locale } from "../i18n/locales";
 
 interface CardNoticiaProps {
   titulo: string;
@@ -16,11 +18,19 @@ interface CardNoticiaProps {
   imagem?: string;
 }
 
+const CARD_LABELS: Readonly<Record<Locale, { readonly favorite: string; readonly share: string }>> = {
+  "pt-BR": { favorite: "Adicionar aos favoritos", share: "Compartilhar notícia" },
+  en: { favorite: "Add to favorites", share: "Share article" },
+  "es-ES": { favorite: "Añadir a favoritos", share: "Compartir noticia" },
+};
+
 const CARD_WIDTH = 345;
 const CARD_HEIGHT = 420; 
 const IMG_HEIGHT = 180;  
 
 const CardNoticia: React.FC<CardNoticiaProps> = ({ titulo, descricao, data, imagem }) => {
+  const { locale } = useI18n();
+  const labels = CARD_LABELS[locale];
   return (
     <Card
       sx={{
@@ -76,10 +86,10 @@ const CardNoticia: React.FC<CardNoticiaProps> = ({ titulo, descricao, data, imag
       </CardContent>
 
       <CardActions disableSpacing sx={{ mt: "auto" }}>
-        <IconButton aria-label="adicionar aos favoritos">
+        <IconButton aria-label={labels.favorite}>
           <FavoriteIcon />
         </IconButton>
-        <IconButton aria-label="compartilhar">
+        <IconButton aria-label={labels.share}>
           <ShareIcon />
         </IconButton>
       </CardActions>

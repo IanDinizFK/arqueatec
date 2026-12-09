@@ -1,5 +1,6 @@
 import React from "react";
 import { Box } from "@mui/material";
+import { NOFIRE_FLAME } from "../../theme/palette";
 
 interface NoFireWordmarkProps {
   fontSize?: string | number | object;
@@ -14,7 +15,7 @@ interface NoFireWordmarkProps {
  * Características de design:
  * - O foguinho apoia-se perfeitamente na linha de base tipográfica (baseline) como a haste do 'I'.
  * - Silhueta em "S" esguia e elegante, com a labareda secundária à direita idêntica ao logotipo oficial.
- * - Gradiente quente (laranja profundo #c2410c -> chama viva #f97316 -> topo dourado #fef08a).
+ * - Gradiente quente da chama definido em `NOFIRE_FLAME` (src/theme/palette.ts).
  * - Acessível para leitores de tela e motores de busca (mantém "NoFire" no fluxo textual).
  */
 export const NoFireWordmark: React.FC<NoFireWordmarkProps> = ({
@@ -84,17 +85,17 @@ export const NoFireWordmark: React.FC<NoFireWordmarkProps> = ({
         >
           <defs>
             <linearGradient id="nofireMainFlame" x1="25" y1="230" x2="35" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#c2410c" />
-              <stop offset="25%" stopColor="#ea580c" />
-              <stop offset="60%" stopColor="#f97316" />
-              <stop offset="85%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#fef08a" />
+              <stop offset="0%" stopColor={NOFIRE_FLAME.base} />
+              <stop offset="25%" stopColor={NOFIRE_FLAME.deep} />
+              <stop offset="60%" stopColor={NOFIRE_FLAME.core} />
+              <stop offset="85%" stopColor={NOFIRE_FLAME.bright} />
+              <stop offset="100%" stopColor={NOFIRE_FLAME.tip} />
             </linearGradient>
             <linearGradient id="nofireRightTongue" x1="55" y1="230" x2="95" y2="105" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#c2410c" />
-              <stop offset="35%" stopColor="#ea580c" />
-              <stop offset="70%" stopColor="#f97316" />
-              <stop offset="100%" stopColor="#fbbf24" />
+              <stop offset="0%" stopColor={NOFIRE_FLAME.base} />
+              <stop offset="35%" stopColor={NOFIRE_FLAME.deep} />
+              <stop offset="70%" stopColor={NOFIRE_FLAME.core} />
+              <stop offset="100%" stopColor={NOFIRE_FLAME.bright} />
             </linearGradient>
           </defs>
 

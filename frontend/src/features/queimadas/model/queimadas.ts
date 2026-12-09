@@ -168,6 +168,13 @@ export interface ApiError {
 
 export interface QueimadasFiltersState {
   readonly janelaDias: JanelaDias;
+  readonly dataInicio?: string;
+  readonly dataFim?: string;
   readonly estadoId?: string;
   readonly municipioId?: string;
+}
+
+export interface PeriodoPersonalizado {
+  readonly dataInicio: string;
+  readonly dataFim: string;
 }

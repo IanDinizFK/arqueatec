@@ -86,6 +86,22 @@ class PublicQueimadasControllerTest {
 	}
 
 	@Test
+	void deveEncaminharPeriodoPersonalizadoAoPainel() throws Exception {
+		PainelQueimadasResponse response = criarPainelMock();
+		LocalDate inicio = LocalDate.of(2026, 8, 1);
+		LocalDate fim = LocalDate.of(2026, 8, 31);
+		when(painelService.consultarPainel(TipoTerritorio.BRASIL, null, 30, inicio, fim))
+				.thenReturn(response);
+
+		mockMvc.perform(get("/api/v1/public/queimadas/painel")
+						.param("tipo", "BRASIL")
+						.param("dataInicio", "2026-08-01")
+						.param("dataFim", "2026-08-31"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.focos.total").value(120));
+	}
+
+	@Test
 	void deveRetornar503QuandoPainelNaoPossuiRetratoValido() throws Exception {
 		when(painelService.consultarPainel(any(), any(), anyInt()))
 				.thenThrow(new QueimadasDataUnavailableException("Nenhum lote válido disponível"));

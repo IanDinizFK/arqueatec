@@ -7,6 +7,8 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import { ApiClientError } from "../../../lib/api";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export interface QueimadasErrorStateProps {
   readonly error?: Error | null;
@@ -19,23 +21,20 @@ export const QueimadasErrorState: React.FC<QueimadasErrorStateProps> = ({
   onRetry,
   onReset,
 }) => {
-  let title = "Indisponibilidade temporária de dados";
-  let description =
-    "Não foi possível carregar as informações consolidadas de queimadas. O serviço governamental ou de integração pode estar temporariamente fora do ar.";
+  const { t, qt } = useQueimadasI18n();
+  let title = qt("errorTemporary", "fires.localized.errorTemporary");
+  let description = qt("errorTemporaryDescription", "fires.localized.errorTemporaryDescription");
 
   if (error instanceof ApiClientError) {
     if (error.status === 404) {
-      title = "Território não localizado";
-      description =
-        "O recorte geográfico informado não possui dados registrados na base governamental para este período.";
+      title = qt("errorTerritoryNotFound", "fires.localized.errorTerritoryNotFound");
+      description = qt("errorNoData", "fires.localized.errorNoData");
     } else if (error.status === 413) {
-      title = "Volume de dados excedido";
-      description =
-        "A área selecionada possui um volume de focos superior ao suportado em visualização individual direta. Experimente aproximar o zoom no mapa.";
+      title = qt("errorTooMuchData", "fires.localized.errorTooMuchData");
+      description = qt("errorTooMuchDataDescription", "fires.localized.errorTooMuchDataDescription");
     } else if (error.status === 429) {
-      title = "Limite de consultas temporário";
-      description =
-        "Foram realizadas muitas requisições em curto período. Por favor, aguarde alguns segundos antes de tentar novamente.";
+      title = qt("errorRateLimited", "fires.localized.errorRateLimited");
+      description = qt("errorRateLimitedDescription", "fires.localized.errorRateLimitedDescription");
     }
   }
 
@@ -61,15 +60,15 @@ export const QueimadasErrorState: React.FC<QueimadasErrorStateProps> = ({
           width: 64,
           height: 64,
           borderRadius: "50%",
-          backgroundColor: "rgba(239, 68, 68, 0.12)",
-          border: "1px solid rgba(239, 68, 68, 0.3)",
+          backgroundColor: tint(ax.danger, 12),
+          border: `1px solid ${tint(ax.danger, 30)}`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           mb: 2.5,
         }}
       >
-        <ErrorOutlineRoundedIcon sx={{ fontSize: 32, color: "#EF4444" }} />
+        <ErrorOutlineRoundedIcon sx={{ fontSize: 32, color: ax.danger }} />
       </Box>
 
       <Typography
@@ -118,7 +117,7 @@ export const QueimadasErrorState: React.FC<QueimadasErrorStateProps> = ({
               },
             }}
           >
-            Tentar novamente
+            {t("fires.retry")}
           </Button>
         )}
 
@@ -144,7 +143,7 @@ export const QueimadasErrorState: React.FC<QueimadasErrorStateProps> = ({
               },
             }}
           >
-            Voltar para Visão Brasil
+            {t("fires.localized.backToBrazil")}
           </Button>
         )}
       </Box>

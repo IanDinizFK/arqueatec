@@ -49,6 +49,7 @@ class AuthServiceTest {
 				.thenReturn(Optional.of(usuario));
 		when(passwordEncoder.matches("segredo", "hash-bcrypt")).thenReturn(true);
 		when(jwtService.emitirAccessToken(usuario, agora)).thenReturn("access.jwt");
+		when(jwtService.expiracaoAccessToken(agora)).thenReturn(agora.plusSeconds(900));
 		when(refreshTokenService.emitir(usuario, agora)).thenReturn(new RefreshTokenService.IssuedRefreshToken(
 				"refresh.opaque", agora.plusSeconds(604800), java.util.UUID.randomUUID()));
 
@@ -58,7 +59,7 @@ class AuthServiceTest {
 		assertThat(result.accessToken()).isEqualTo("access.jwt");
 		assertThat(result.refreshToken()).isEqualTo("refresh.opaque");
 		assertThat(result.usuario()).isSameAs(usuario);
-		assertThat(result.accessExpiraEm()).isEqualTo(agora);
+		assertThat(result.accessExpiraEm()).isEqualTo(agora.plusSeconds(900));
 		verify(usuarioRepository).save(usuario);
 	}
 

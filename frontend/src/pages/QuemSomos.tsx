@@ -6,6 +6,9 @@ import { InstitutionalStory } from "../features/quem-somos/InstitutionalStory";
 import { TeamMemberCard } from "../features/quem-somos/TeamMemberCard";
 import { TeamFallback } from "../features/quem-somos/TeamFallback";
 import { AboutCtas } from "../features/quem-somos/AboutCtas";
+import { ScrollReveal } from "../components/common/ScrollReveal";
+import { useI18n } from "../i18n/useI18n";
+import { ax } from "../theme";
 
 /**
  * QuemSomos
@@ -18,6 +21,7 @@ import { AboutCtas } from "../features/quem-somos/AboutCtas";
  */
 const QuemSomos: React.FC = () => {
   const teamMembers = APPROVED_TEAM_MEMBERS;
+  const { messages } = useI18n();
 
   return (
     <Box component="div" sx={{ width: "100%", overflowX: "hidden" }}>
@@ -32,60 +36,75 @@ const QuemSomos: React.FC = () => {
         aria-labelledby="team-section-heading"
         sx={{
           py: { xs: 8, md: 11 },
-          bgcolor: "#f8fafc",
+          bgcolor: ax.bgAlt,
           borderBottom: "1px solid",
           borderColor: "divider",
         }}
       >
         <Container maxWidth="lg">
-          <Stack spacing={2} sx={{ maxWidth: "760px", mb: { xs: 5, md: 7 } }}>
-            <Typography
-              variant="caption"
-              component="span"
-              sx={{
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: "primary.main",
-              }}
-            >
-              Pessoas & Governança
-            </Typography>
+          <ScrollReveal variant="fadeUp">
+            <Stack spacing={2} sx={{ maxWidth: "760px", mb: { xs: 5, md: 7 } }}>
+              <Typography
+                variant="caption"
+                component="span"
+                sx={{
+                  fontWeight: 700,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: "primary.main",
+                }}
+              >
+                {messages.about.localized.teamEyebrow}
+              </Typography>
 
-            <Typography
-              variant="h2"
-              id="team-section-heading"
-              sx={{
-                fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
-                fontWeight: 700,
-                color: "text.primary",
-                letterSpacing: "-0.01em",
-                lineHeight: 1.25,
-                textWrap: "balance",
-              }}
-            >
-              Liderança e Corpo Técnico
-            </Typography>
+              <Typography
+                variant="h2"
+                id="team-section-heading"
+                sx={{
+                  fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
+                  fontWeight: 700,
+                  color: "text.primary",
+                  letterSpacing: "-0.01em",
+                  lineHeight: 1.25,
+                  textWrap: "balance",
+                }}
+              >
+                {messages.about.localized.teamTitle}
+              </Typography>
 
-            <Typography
-              variant="body1"
-              sx={{
-                fontSize: { xs: "1rem", sm: "1.125rem" },
-                color: "text.secondary",
-                lineHeight: 1.6,
-              }}
-            >
-              Conheça os profissionais e pesquisadores dedicados à formulação, validação
-              técnica e expansão das soluções Arqueatec em território nacional.
-            </Typography>
-          </Stack>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontSize: { xs: "1rem", sm: "1.125rem" },
+                  color: "text.secondary",
+                  lineHeight: 1.6,
+                }}
+              >
+                {messages.about.localized.teamDescription}
+              </Typography>
+            </Stack>
+          </ScrollReveal>
 
           {/* Renderização Condicional: Integrantes autorizados ou Fallback seguro */}
           {teamMembers.length > 0 ? (
-            <Grid container spacing={{ xs: 3, md: 3.5 }}>
+            <Grid
+              container
+              spacing={{ xs: 2.5, md: 3 }}
+              justifyContent="center"
+            >
               {teamMembers.map((member, idx) => (
-                <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={member.id}>
-                  <TeamMemberCard member={member} index={idx} />
+                <Grid
+                  size={{ xs: 12, md: 6 }}
+                  key={member.id}
+                  sx={{ display: "flex", justifyContent: "center" }}
+                >
+                  <ScrollReveal
+                    variant="fadeUp"
+                    delay={idx * 0.06}
+                    sx={{ height: "100%", width: "100%" }}
+                  >
+                    <TeamMemberCard member={member} index={idx} />
+                  </ScrollReveal>
                 </Grid>
               ))}
             </Grid>

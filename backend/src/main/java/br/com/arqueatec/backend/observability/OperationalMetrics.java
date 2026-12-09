@@ -2,6 +2,7 @@ package br.com.arqueatec.backend.observability;
 
 import br.com.arqueatec.backend.config.ImageStorageProperties;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,10 @@ public class OperationalMetrics {
 	private final Counter authFailure;
 	private final Counter authBlocked;
 	private final Counter auditFailure;
+	private final Counter authRefreshSuccess;
+	private final Counter authRefreshInvalid;
+	private final Counter authCsrfRejected;
+	private final Counter authLogout;
 	private final Counter retentionSuccess;
 	private final Counter retentionFailure;
 	private final Counter imageUploadsAccepted;
@@ -33,6 +38,10 @@ public class OperationalMetrics {
 	private final Counter contactEmailRetry;
 	private final Counter contactEmailFailed;
 	private final Counter contactAnonymized;
+	private final Counter contactExportSuccess;
+	private final Counter contactExportLimit;
+	private final Counter contactExportError;
+	private final DistributionSummary contactExportRows;
 	private final Path imageRoot;
 
 	public OperationalMetrics(MeterRegistry registry, ImageStorageProperties imageStorageProperties) {
@@ -40,6 +49,10 @@ public class OperationalMetrics {
 		authFailure = registry.counter("arqueatec.auth.attempts", "result", "failure");
 		authBlocked = registry.counter("arqueatec.auth.attempts", "result", "blocked");
 		auditFailure = registry.counter("arqueatec.audit.failure");
+		authRefreshSuccess = registry.counter("arqueatec.auth.refresh", "result", "ok");
+		authRefreshInvalid = registry.counter("arqueatec.auth.refresh", "result", "invalid");
+		authCsrfRejected = registry.counter("arqueatec.auth.refresh", "result", "csrf_rejected");
+		authLogout = registry.counter("arqueatec.auth.logout");
 		retentionSuccess = registry.counter("arqueatec.audit.retention", "result", "success");
 		retentionFailure = registry.counter("arqueatec.audit.retention", "result", "failure");
 		imageUploadsAccepted = registry.counter("arqueatec.image.uploads", "result", "accepted");
@@ -53,6 +66,14 @@ public class OperationalMetrics {
 		contactEmailRetry = registry.counter("arqueatec.contact.email", "result", "retry");
 		contactEmailFailed = registry.counter("arqueatec.contact.email", "result", "failed");
 		contactAnonymized = registry.counter("arqueatec.contact.retention", "result", "anonymized");
+		contactExportSuccess = registry.counter("arqueatec.contact.export", "result", "success");
+		contactExportLimit = registry.counter("arqueatec.contact.export", "result", "limit");
+		contactExportError = registry.counter("arqueatec.contact.export", "result", "error");
+		contactExportRows = DistributionSummary.builder("arqueatec.contact.export.rows")
+				.description("Linhas por exportação CSV de contatos")
+				.baseUnit("rows")
+				.serviceLevelObjectives(10, 50, 100, 500, 1000, 2500, 5000)
+				.register(registry);
 		imageRoot = Objects.requireNonNull(imageStorageProperties, "imageStorageProperties")
 				.root().toAbsolutePath().normalize();
 		Gauge.builder("arqueatec.image.storage.usage_ratio", this, OperationalMetrics::storageUsageRatio)
@@ -68,6 +89,10 @@ public class OperationalMetrics {
 	public void authFailure() { authFailure.increment(); }
 	public void authBlocked() { authBlocked.increment(); }
 	public void auditFailure() { auditFailure.increment(); }
+	public void authRefreshSuccess() { authRefreshSuccess.increment(); }
+	public void authRefreshInvalid() { authRefreshInvalid.increment(); }
+	public void authCsrfRejected() { authCsrfRejected.increment(); }
+	public void authLogout() { authLogout.increment(); }
 	public void retentionSuccess() { retentionSuccess.increment(); }
 	public void retentionFailure() { retentionFailure.increment(); }
 
@@ -87,6 +112,9 @@ public class OperationalMetrics {
 	public void contactEmailRetry() { contactEmailRetry.increment(); }
 	public void contactEmailFailed() { contactEmailFailed.increment(); }
 	public void contactAnonymized() { contactAnonymized.increment(); }
+	public void contactExportSuccess(long rows) { contactExportSuccess.increment(); contactExportRows.record(Math.max(0L, rows)); }
+	public void contactExportLimit() { contactExportLimit.increment(); }
+	public void contactExportError() { contactExportError.increment(); }
 
 	private double storageUsageRatio() {
 		try {

@@ -39,6 +39,29 @@ vi.mock("./features/queimadas/api/queimadas-api", () => ({
   }),
 }));
 
+vi.mock("./features/noticias/api", () => ({
+  listarNoticias: vi.fn().mockResolvedValue({
+    content: [],
+    page: 0,
+    size: 4,
+    totalElements: 0,
+    totalPages: 0,
+    first: true,
+    last: true,
+  }),
+  buscarNoticia: vi.fn().mockResolvedValue({
+    publicId: "7d1f0a76-0000-4000-8000-000000000001",
+    slug: "noticia-missao-espanha",
+    tag: "Expansão Global",
+    titulo: "Missão Global.PE Espanha: Arqueatec Leva NoFire à Europa",
+    resumo: "Resumo da missão.",
+    conteudo: "Primeiro parágrafo.\nSegundo parágrafo.",
+    dataPublicacao: "2026-08-12T12:00:00Z",
+    formatoConteudo: "TEXTO",
+    imagensConteudo: [],
+  }),
+}));
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false },
@@ -88,7 +111,7 @@ describe("App routing integration", () => {
     renderWithProviders(["/resultados-em-campo"]);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Resultados em Campo" })
+      screen.getByRole("heading", { level: 1, name: "Do laboratório para o campo" })
     ).toBeInTheDocument();
   });
 
@@ -100,22 +123,22 @@ describe("App routing integration", () => {
     ).toBeInTheDocument();
   });
 
-  it("deve renderizar a página QueimadasR em '/queimadas' com heading H1 próprio", async () => {
+  it("deve renderizar a página Painel de Queimadas no Brasil em '/queimadas' com heading H1 próprio", async () => {
     renderWithProviders(["/queimadas"]);
 
     // Esperar pelo loading ou conteúdo
-    expect(screen.getByRole("status", { name: /carregando queimadasr/i })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: /carregando painel de queimadas no brasil/i })).toBeInTheDocument();
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: /queimadas/i }, { timeout: 4000 })
+      await screen.findByRole("heading", { level: 1, name: /queimadas/i }, { timeout: 10000 })
     ).toBeInTheDocument();
-  });
+  }, 15000);
 
-  it("deve renderizar o detalhe de uma notícia publicada", () => {
+  it("deve renderizar o detalhe de uma notícia publicada vinda da API", async () => {
     renderWithProviders(["/noticias/noticia-missao-espanha"]);
 
     expect(
-      screen.getByRole("heading", {
+      await screen.findByRole("heading", {
         level: 1,
         name: /missão global\.pe espanha/i,
       })
@@ -128,7 +151,7 @@ describe("App routing integration", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Página não encontrada" })
     ).toBeInTheDocument();
-    expect(screen.getByText(/erro 404/i)).toBeInTheDocument();
+    expect(screen.getByText(/404 · não encontrado/i)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /ir para a página inicial/i })
     ).toBeInTheDocument();

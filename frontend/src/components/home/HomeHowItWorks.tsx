@@ -1,17 +1,21 @@
 import React from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Chip, Container, Grid, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Button, Chip, Container, Grid, Paper, Stack, Typography } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import PrecisionManufacturingOutlinedIcon from "@mui/icons-material/PrecisionManufacturingOutlined";
 import type { HowItWorksItem } from "../../features/home/home-content";
 import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
 import { ScrollReveal } from "../common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import type { HomeHowItWorksMessageId, TranslationKey } from "../../i18n/messages";
+import { ax, tint } from "../../theme";
 
 /**
  * HomeHowItWorksHeader
  * Cabeçalho da seção revelado ao entrar no viewport.
  */
 export const HomeHowItWorksHeader: React.FC = () => {
+  const { t } = useI18n();
   return (
     <ScrollReveal variant="fadeUp">
       <Stack
@@ -24,10 +28,10 @@ export const HomeHowItWorksHeader: React.FC = () => {
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Chip
             icon={<PrecisionManufacturingOutlinedIcon aria-hidden="true" sx={{ fontSize: "1rem !important" }} />}
-            label="Mecanismo de Ação Nanotecnológico"
+            label={t("home.howItWorksEyebrow")}
             size="small"
             sx={{
-              bgcolor: alpha("#1976d2", 0.08),
+              bgcolor: tint(ax.accentSolid, 8),
               color: "primary.main",
               fontWeight: 700,
               fontSize: "0.75rem",
@@ -49,7 +53,7 @@ export const HomeHowItWorksHeader: React.FC = () => {
             textWrap: "balance",
           }}
         >
-          Como Funciona o NoFire
+          {t("home.howItWorksTitle")}
         </Typography>
 
         <Typography
@@ -61,8 +65,7 @@ export const HomeHowItWorksHeader: React.FC = () => {
             textWrap: "pretty",
           }}
         >
-          A formulação atua em escala microscópica sobre a biomassa vegetal, interrompendo a reação
-          em cadeia do triângulo do fogo através de três fases complementares.
+          {t("home.localized.howItWorksDescription")}
         </Typography>
       </Stack>
     </ScrollReveal>
@@ -79,6 +82,10 @@ interface HomeHowItWorksStepCardProps {
  * Card de etapa individual com animação de passada ativada quando entra no viewport.
  */
 export const HomeHowItWorksStepCard: React.FC<HomeHowItWorksStepCardProps> = ({ item, index }) => {
+  const { t } = useI18n();
+  const itemId = item.step as HomeHowItWorksMessageId;
+  const titleKey = `home.localized.howItWorksItems.${itemId}.title` as TranslationKey;
+  const descriptionKey = `home.localized.howItWorksItems.${itemId}.description` as TranslationKey;
   return (
     <ScrollReveal
       variant="fadeUp"
@@ -94,15 +101,15 @@ export const HomeHowItWorksStepCard: React.FC<HomeHowItWorksStepCardProps> = ({ 
           height: "100%",
           borderRadius: 3,
           border: "1px solid",
-          borderColor: "#e2e8f0",
-          bgcolor: "#f8fafc",
+          borderColor: ax.border,
+          bgcolor: ax.bgAlt,
           display: "flex",
           flexDirection: "column",
           position: "relative",
           transition: "border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease",
           "&:hover": {
             borderColor: "primary.main",
-            boxShadow: "0 12px 30px rgba(0, 0, 0, 0.07)",
+            boxShadow: `0 12px 30px ${ax.shadow}`,
             transform: "translateY(-4px)",
             "& .step-badge": {
               color: "primary.dark",
@@ -151,7 +158,7 @@ export const HomeHowItWorksStepCard: React.FC<HomeHowItWorksStepCardProps> = ({ 
             textWrap: "balance",
           }}
         >
-          {item.title}
+          {t(titleKey)}
         </Typography>
 
         {/* Descrição */}
@@ -164,7 +171,7 @@ export const HomeHowItWorksStepCard: React.FC<HomeHowItWorksStepCardProps> = ({ 
             textWrap: "pretty",
           }}
         >
-          {item.description}
+          {t(descriptionKey)}
         </Typography>
       </Paper>
     </ScrollReveal>
@@ -176,6 +183,7 @@ export const HomeHowItWorksStepCard: React.FC<HomeHowItWorksStepCardProps> = ({ 
  * Botão de encaminhamento revelado individualmente.
  */
 export const HomeHowItWorksCTA: React.FC = () => {
+  const { t } = useI18n();
   return (
     <ScrollReveal variant="fadeUp" delay={0.15}>
       <Box sx={{ mt: 5, textAlign: "center" }}>
@@ -185,23 +193,23 @@ export const HomeHowItWorksCTA: React.FC = () => {
           variant="outlined"
           size="large"
           endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />}
-          aria-label="Ver detalhamento completo da tecnologia NoFire"
+          aria-label={t("home.localized.howItWorksActionAria")}
           sx={{
             minHeight: 48,
             px: 3.5,
             fontWeight: 600,
             fontSize: "0.9375rem",
             borderRadius: 2,
-            borderColor: "#cbd5e1",
+            borderColor: ax.border,
             color: "text.primary",
             transition: "border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease",
             "&:hover": {
               borderColor: "primary.main",
-              bgcolor: alpha("#1976d2", 0.04),
+              bgcolor: tint(ax.accentSolid, 4),
               transform: "translateY(-2px)",
             },
             "&:focus-visible": {
-              outline: "2px solid #1976d2",
+              outline: `2px solid ${ax.focus}`,
               outlineOffset: 2,
             },
             "@media (prefers-reduced-motion: reduce)": {
@@ -212,7 +220,7 @@ export const HomeHowItWorksCTA: React.FC = () => {
             },
           }}
         >
-          Ver Detalhamento Técnico da Tecnologia NoFire
+          {t("home.localized.howItWorksAction")}
         </Button>
       </Box>
     </ScrollReveal>
@@ -232,9 +240,9 @@ export const HomeHowItWorks: React.FC = () => {
       aria-labelledby="how-it-works-heading"
       sx={{
         py: { xs: 8, sm: 10, md: 12 },
-        bgcolor: "#ffffff",
+        bgcolor: ax.surface,
         borderBottom: "1px solid",
-        borderColor: "#e2e8f0",
+        borderColor: ax.border,
       }}
     >
       <Container maxWidth="lg">

@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Chip, Container, Grid, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Chip, Container, Grid, Paper, Stack, Typography } from "@mui/material";
 import GrassOutlinedIcon from "@mui/icons-material/GrassOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import WaterDropOutlinedIcon from "@mui/icons-material/WaterDropOutlined";
@@ -10,15 +10,18 @@ import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import type { BenefitItem } from "../../features/home/home-content";
 import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
 import { ScrollReveal } from "../common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import type { HomeBenefitMessageId, TranslationKey } from "../../i18n/messages";
+import { ax, tint } from "../../theme";
 
 const BENEFIT_ICONS: Record<string, React.ReactNode> = {
-  "ben-biodegradavel": <GrassOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#059669" }} />,
-  "ben-barreira": <AccessTimeOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#1976d2" }} />,
-  "ben-agua": <WaterDropOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#0284c7" }} />,
-  "ben-maquinario": <AgricultureOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#d97706" }} />,
-  "ben-classe-a": <WhatshotOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#dc2626" }} />,
-  "ben-tropa": <GroupsOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#7c3aed" }} />,
-  "ben-pesquisa": <ScienceOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: "#7c3aed" }} />,
+  "ben-biodegradavel": <GrassOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.accentText }} />,
+  "ben-barreira": <AccessTimeOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.accentText }} />,
+  "ben-agua": <WaterDropOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.accentText }} />,
+  "ben-maquinario": <AgricultureOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.fireText }} />,
+  "ben-classe-a": <WhatshotOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.danger }} />,
+  "ben-tropa": <GroupsOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.accentText }} />,
+  "ben-pesquisa": <ScienceOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: ax.accentText }} />,
 };
 
 /**
@@ -26,6 +29,7 @@ const BENEFIT_ICONS: Record<string, React.ReactNode> = {
  * Cabeçalho da seção revelado individualmente ao entrar no viewport.
  */
 export const HomeBenefitsHeader: React.FC = () => {
+  const { t } = useI18n();
   return (
     <ScrollReveal variant="fadeUp">
       <Stack
@@ -37,11 +41,11 @@ export const HomeBenefitsHeader: React.FC = () => {
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Chip
-            label="Vantagens Operacionais & Sustentáveis"
+            label={t("home.benefitsEyebrow")}
             size="small"
             sx={{
-              bgcolor: alpha("#059669", 0.08),
-              color: "#059669",
+              bgcolor: tint(ax.accentSolid, 8),
+              color: ax.accentText,
               fontWeight: 700,
               fontSize: "0.75rem",
               borderRadius: 1.5,
@@ -62,7 +66,7 @@ export const HomeBenefitsHeader: React.FC = () => {
             textWrap: "balance",
           }}
         >
-          Benefícios da Tecnologia NoFire
+          {t("home.benefitsTitle")}
         </Typography>
 
         <Typography
@@ -74,8 +78,7 @@ export const HomeBenefitsHeader: React.FC = () => {
             textWrap: "pretty",
           }}
         >
-          Aliando nanotecnologia profunda e consciência ambiental, o NoFire entrega proteção
-          retardante com segurança total para lavouras, ecossistemas e operações agrícolas.
+          {t("home.localized.benefitsDescription")}
         </Typography>
       </Stack>
     </ScrollReveal>
@@ -93,6 +96,11 @@ interface HomeBenefitCardProps {
  * Dispara apenas quando o usuário rola até a sua respectiva linha.
  */
 export const HomeBenefitCard: React.FC<HomeBenefitCardProps> = ({ item, index }) => {
+  const { t } = useI18n();
+  const itemId = item.id as HomeBenefitMessageId;
+  const titleKey = `home.localized.benefitsItems.${itemId}.title` as TranslationKey;
+  const descriptionKey = `home.localized.benefitsItems.${itemId}.description` as TranslationKey;
+  const highlightKey = `home.localized.benefitsItems.${itemId}.highlight` as TranslationKey;
   const colIndex = index % 3;
   const variant = colIndex === 0 ? "slideLeft" : colIndex === 2 ? "slideRight" : "fadeUp";
 
@@ -111,18 +119,18 @@ export const HomeBenefitCard: React.FC<HomeBenefitCardProps> = ({ item, index })
           height: "100%",
           borderRadius: 3,
           border: "1px solid",
-          borderColor: "#e2e8f0",
-          bgcolor: "#ffffff",
+          borderColor: ax.border,
+          bgcolor: ax.surface,
           display: "flex",
           flexDirection: "column",
           transition: "border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease",
           "&:hover": {
             borderColor: "primary.light",
-            boxShadow: "0 14px 32px rgba(0, 0, 0, 0.07)",
+            boxShadow: `0 14px 32px ${ax.shadow}`,
             transform: "translateY(-5px)",
             "& .benefit-icon-box": {
               transform: "scale(1.08)",
-              bgcolor: alpha("#1976d2", 0.1),
+              bgcolor: tint(ax.accentSolid, 10),
             },
           },
           "@media (prefers-reduced-motion: reduce)": {
@@ -139,7 +147,7 @@ export const HomeBenefitCard: React.FC<HomeBenefitCardProps> = ({ item, index })
             width: 48,
             height: 48,
             borderRadius: 2,
-            bgcolor: "#f1f5f9",
+            bgcolor: ax.bgAlt,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -168,7 +176,7 @@ export const HomeBenefitCard: React.FC<HomeBenefitCardProps> = ({ item, index })
             textWrap: "balance",
           }}
         >
-          {item.title}
+          {t(titleKey)}
         </Typography>
 
         {/* Descrição */}
@@ -182,11 +190,11 @@ export const HomeBenefitCard: React.FC<HomeBenefitCardProps> = ({ item, index })
             textWrap: "pretty",
           }}
         >
-          {item.description}
+          {t(descriptionKey)}
         </Typography>
 
         {/* Tag de destaque do benefício */}
-        <Box sx={{ pt: 1.5, borderTop: "1px solid", borderColor: "#f1f5f9" }}>
+        <Box sx={{ pt: 1.5, borderTop: "1px solid", borderColor: ax.border }}>
           <Typography
             variant="caption"
             sx={{
@@ -196,7 +204,7 @@ export const HomeBenefitCard: React.FC<HomeBenefitCardProps> = ({ item, index })
               fontSize: "0.8125rem",
             }}
           >
-            {item.highlight}
+            {t(highlightKey)}
           </Typography>
         </Box>
       </Paper>
@@ -217,9 +225,9 @@ export const HomeBenefits: React.FC = () => {
       aria-labelledby="benefits-heading"
       sx={{
         py: { xs: 8, sm: 10, md: 12 },
-        bgcolor: "#f8fafc",
+        bgcolor: ax.bgAlt,
         borderBottom: "1px solid",
-        borderColor: "#e2e8f0",
+        borderColor: ax.border,
       }}
     >
       <Container maxWidth="lg">

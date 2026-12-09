@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Chip, Container, Grid, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Chip, Container, Grid, Paper, Stack, Typography } from "@mui/material";
 import HubOutlinedIcon from "@mui/icons-material/HubOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import BiotechOutlinedIcon from "@mui/icons-material/BiotechOutlined";
@@ -8,6 +8,17 @@ import AgricultureOutlinedIcon from "@mui/icons-material/AgricultureOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
 import { ScrollReveal } from "../common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import type { HomeTrustPillarMessageId } from "../../i18n/messages";
+import { ax, tint } from "../../theme";
+
+const TRUST_PILLAR_IDS: readonly HomeTrustPillarMessageId[] = [
+  "protection",
+  "safeFormula",
+  "biodegradable",
+  "easyApplication",
+  "certified",
+];
 
 /**
  * 5 Pilares de Credibilidade e Segurança Técnica
@@ -15,27 +26,27 @@ import { ScrollReveal } from "../common/ScrollReveal";
  */
 const TRUST_PILLARS = [
   {
-    icon: <ShieldOutlinedIcon sx={{ fontSize: 24, color: "#059669" }} />,
+    icon: <ShieldOutlinedIcon sx={{ fontSize: 24, color: ax.accentText }} />,
     title: "Proteção Imediata",
     detail: "Barreira térmica ativa de alta performance",
   },
   {
-    icon: <BiotechOutlinedIcon sx={{ fontSize: 24, color: "#059669" }} />,
+    icon: <BiotechOutlinedIcon sx={{ fontSize: 24, color: ax.accentText }} />,
     title: "Fórmula Segura",
     detail: "Livre de PFAS, halogênios e toxinas",
   },
   {
-    icon: <ForestOutlinedIcon sx={{ fontSize: 24, color: "#059669" }} />,
+    icon: <ForestOutlinedIcon sx={{ fontSize: 24, color: ax.accentText }} />,
     title: "Biodegradável",
     detail: "Preservação da fauna e mananciais hídricos",
   },
   {
-    icon: <AgricultureOutlinedIcon sx={{ fontSize: 24, color: "#059669" }} />,
+    icon: <AgricultureOutlinedIcon sx={{ fontSize: 24, color: ax.accentText }} />,
     title: "Fácil Aplicação",
     detail: "Compatível com aspersores e tratores",
   },
   {
-    icon: <VerifiedUserOutlinedIcon sx={{ fontSize: 24, color: "#059669" }} />,
+    icon: <VerifiedUserOutlinedIcon sx={{ fontSize: 24, color: ax.accentText }} />,
     title: "Certificado & Homologado",
     detail: "Norma ABNT NBR 17044 · Ensaios OECD",
   },
@@ -46,6 +57,7 @@ const TRUST_PILLARS = [
  * Cabeçalho da seção revelado ao entrar no viewport.
  */
 export const HomePartnersHeader: React.FC = () => {
+  const { messages } = useI18n();
   return (
     <ScrollReveal variant="fadeUp">
       <Stack
@@ -61,10 +73,10 @@ export const HomePartnersHeader: React.FC = () => {
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Chip
             icon={<HubOutlinedIcon aria-hidden="true" sx={{ fontSize: "1rem !important" }} />}
-            label="Ecossistema & Confiança Institucional"
+            label={messages.home.localized.partnersPillLabel}
             size="small"
             sx={{
-              bgcolor: alpha("#1976d2", 0.08),
+              bgcolor: tint(ax.accentSolid, 8),
               color: "primary.main",
               fontWeight: 700,
               fontSize: "0.75rem",
@@ -86,7 +98,7 @@ export const HomePartnersHeader: React.FC = () => {
             textWrap: "balance",
           }}
         >
-          Parceiros & Ecossistema de Inovação
+          {messages.home.localized.partnersTitle}
         </Typography>
 
         <Typography
@@ -98,8 +110,7 @@ export const HomePartnersHeader: React.FC = () => {
             textWrap: "pretty",
           }}
         >
-          A Arqueatec constrói suas soluções em sinergia contínua com centros de excelência acadêmica,
-          fundações públicas de fomento e redes de inovação de ponta no Brasil e no exterior.
+          {messages.home.localized.partnersDescription}
         </Typography>
       </Stack>
     </ScrollReveal>
@@ -115,6 +126,7 @@ export const HomePartnersHeader: React.FC = () => {
  */
 export const HomePartners: React.FC = () => {
   const { partners } = HOME_APPROVED_CONTENT;
+  const { messages } = useI18n();
 
   return (
     <Box
@@ -122,9 +134,9 @@ export const HomePartners: React.FC = () => {
       aria-labelledby="partners-heading"
       sx={{
         py: { xs: 8, sm: 10, md: 12 },
-        bgcolor: "#f8fafc",
+        bgcolor: ax.bgAlt,
         borderBottom: "1px solid",
-        borderColor: "#e2e8f0",
+        borderColor: ax.border,
         position: "relative",
         overflow: "hidden",
         "@keyframes partnerTicker": {
@@ -140,7 +152,9 @@ export const HomePartners: React.FC = () => {
         {/* 2. Selos e Pilares de Validação Técnica */}
         <ScrollReveal variant="fadeUp" delay={0.1}>
           <Grid container spacing={{ xs: 2, sm: 2.5 }} sx={{ mb: { xs: 6, md: 8 } }}>
-            {TRUST_PILLARS.map((pillar, idx) => (
+            {TRUST_PILLARS.map((pillar, idx) => {
+              const trustPillar = messages.home.localized.trustPillars[TRUST_PILLAR_IDS[idx]];
+              return (
               <Grid size={{ xs: 6, sm: 4, md: 2.4 }} key={idx}>
                 <Paper
                   elevation={0}
@@ -148,9 +162,9 @@ export const HomePartners: React.FC = () => {
                     p: { xs: 2.25, sm: 2.5 },
                     height: "100%",
                     borderRadius: 3,
-                    bgcolor: "#ffffff",
+                    bgcolor: ax.surface,
                     border: "1px solid",
-                    borderColor: "#e2e8f0",
+                    borderColor: ax.border,
                     textAlign: "center",
                     display: "flex",
                     flexDirection: "column",
@@ -159,8 +173,8 @@ export const HomePartners: React.FC = () => {
                     transition: "transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease",
                     "&:hover": {
                       transform: "translateY(-3px)",
-                      borderColor: "#10b981",
-                      boxShadow: "0 8px 24px rgba(16, 185, 129, 0.1)",
+                      borderColor: ax.accentSolid,
+                      boxShadow: `0 8px 24px ${tint(ax.accentSolid, 10)}`,
                     },
                     "@media (prefers-reduced-motion: reduce)": {
                       "&:hover": { transform: "none" },
@@ -172,7 +186,7 @@ export const HomePartners: React.FC = () => {
                       width: 48,
                       height: 48,
                       borderRadius: "50%",
-                      bgcolor: alpha("#10b981", 0.1),
+                      bgcolor: tint(ax.accentSolid, 10),
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -185,18 +199,18 @@ export const HomePartners: React.FC = () => {
                     variant="subtitle2"
                     sx={{
                       fontWeight: 800,
-                      color: "#0f172a",
+                      color: ax.text,
                       fontSize: "0.925rem",
                       lineHeight: 1.25,
                       textWrap: "balance",
                     }}
                   >
-                    {pillar.title}
+                    {trustPillar.title}
                   </Typography>
                   <Typography
                     variant="caption"
                     sx={{
-                      color: "#64748b",
+                      color: ax.textSubtle,
                       display: "block",
                       mt: 0.5,
                       fontSize: "0.775rem",
@@ -204,11 +218,12 @@ export const HomePartners: React.FC = () => {
                       textWrap: "pretty",
                     }}
                   >
-                    {pillar.detail}
+                    {trustPillar.description}
                   </Typography>
                 </Paper>
               </Grid>
-            ))}
+              );
+            })}
           </Grid>
         </ScrollReveal>
 
@@ -220,28 +235,28 @@ export const HomePartners: React.FC = () => {
               sx={{
                 display: "block",
                 textAlign: "center",
-                color: "#64748b",
+                color: ax.textSubtle,
                 fontWeight: 700,
                 letterSpacing: "0.12em",
                 mb: 2.5,
                 fontSize: "0.78rem",
               }}
             >
-              CHANCELAS INSTITUCIONAIS &amp; REDE DE INOVAÇÃO
+              {messages.home.localized.partnersNetworkLabel}
             </Typography>
 
             <Paper
               elevation={0}
               sx={{
                 borderRadius: 4,
-                bgcolor: "#ffffff",
+                bgcolor: ax.surface,
                 border: "1px solid",
-                borderColor: "#e2e8f0",
+                borderColor: ax.border,
                 py: { xs: 3, md: 4 },
                 px: { xs: 1, md: 2 },
                 overflow: "hidden",
                 position: "relative",
-                boxShadow: "0 10px 30px -10px rgba(0, 0, 0, 0.05)",
+                boxShadow: `0 10px 30px -10px ${ax.shadow}`,
                 maskImage:
                   "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
                 WebkitMaskImage:
@@ -279,25 +294,25 @@ export const HomePartners: React.FC = () => {
                       alignItems: "center",
                       justifyContent: "center",
                       borderRight: "1px solid",
-                      borderColor: "#f1f5f9",
+                      borderColor: ax.border,
                       flexShrink: 0,
                       cursor: "default",
                       transition: "transform 0.25s ease, background-color 0.25s ease",
                       "&:hover": {
                         transform: "translateY(-3px)",
-                        bgcolor: alpha("#f8fafc", 0.6),
+                        bgcolor: tint(ax.surface, 60),
                       },
                     }}
                   >
                     {/* Tag de Categoria */}
                     <Chip
-                      label={item.category || "Parceiro Oficial"}
+                      label={item.category || messages.home.localized.partnerFallback}
                       size="small"
                       sx={{
                         fontSize: "0.72rem",
                         fontWeight: 700,
-                        bgcolor: alpha("#0284c7", 0.07),
-                        color: "#0369a1",
+                        bgcolor: tint(ax.accentSolid, 7),
+                        color: ax.accentText,
                         borderRadius: 1.5,
                         mb: 2,
                       }}
@@ -314,6 +329,8 @@ export const HomePartners: React.FC = () => {
                         justifyContent: "center",
                         mb: 2,
                         p: 1,
+                        bgcolor: ax.logoPlate,
+                        borderRadius: 2,
                       }}
                     >
                       {item.logo ? (
@@ -327,7 +344,7 @@ export const HomePartners: React.FC = () => {
                             maxWidth: "92%",
                             objectFit: "contain",
                             display: "block",
-                            filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.06))",
+                            filter: `drop-shadow(0 2px 4px ${ax.shadow})`,
                           }}
                         />
                       ) : (
@@ -346,7 +363,7 @@ export const HomePartners: React.FC = () => {
                       component="h3"
                       sx={{
                         fontWeight: 800,
-                        color: "#0f172a",
+                        color: ax.text,
                         fontSize: "1.05rem",
                         textAlign: "center",
                         lineHeight: 1.3,
@@ -360,7 +377,7 @@ export const HomePartners: React.FC = () => {
                     <Typography
                       variant="body2"
                       sx={{
-                        color: "#64748b",
+                        color: ax.textSubtle,
                         fontSize: "0.825rem",
                         textAlign: "center",
                         lineHeight: 1.4,
@@ -381,13 +398,13 @@ export const HomePartners: React.FC = () => {
                           px: 1.5,
                           py: 0.5,
                           borderRadius: 1,
-                          bgcolor: alpha("#10b981", 0.08),
+                          bgcolor: tint(ax.accentSolid, 8),
                         }}
                       >
-                        <Box sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: "#10b981" }} />
+                        <Box sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: ax.accentSolid }} />
                         <Typography
                           variant="caption"
-                          sx={{ color: "#047857", fontWeight: 600, fontSize: "0.75rem" }}
+                          sx={{ color: ax.accentText, fontWeight: 600, fontSize: "0.75rem" }}
                         >
                           {item.highlight}
                         </Typography>

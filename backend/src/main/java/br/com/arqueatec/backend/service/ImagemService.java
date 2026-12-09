@@ -20,7 +20,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.NoSuchFileException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -104,6 +107,114 @@ public class ImagemService {
 		} catch (IOException | RuntimeException exception) {
 			metrics.imageUploadRejected();
 			compensar(storageKey, prepared, exception, promotionAttempted);
+			throw exception;
+		}
+	}
+
+	/**
+	 * Importa idempotentemente uma imagem de sistema (seed) com {@code publicId} fixo, usando a mesma
+	 * validação e o mesmo storage do upload administrativo, com autoria nula e sem auditoria.
+	 * Se a imagem já existir, nada é recriado; apenas o arquivo é rematerializado quando estiver ausente.
+	 *
+	 * @param publicId identificador público determinístico da imagem
+	 * @param arquivo bytes de origem; o chamador permanece responsável por fechá-lo
+	 * @param nomeOrigem nome do recurso de origem, usado somente em diagnóstico
+	 * @return metadados persistidos (novos ou já existentes)
+	 * @throws IOException quando a leitura ou o storage falhar
+	 */
+	@Transactional(rollbackFor = Exception.class)
+	public Imagem importarSistema(UUID publicId, InputStream arquivo, String nomeOrigem) throws IOException {
+		Objects.requireNonNull(publicId, "publicId");
+		Objects.requireNonNull(arquivo, "arquivo");
+		Objects.requireNonNull(nomeOrigem, "nomeOrigem");
+
+		Imagem existente = repository.findByPublicId(publicId).orElse(null);
+		if (existente != null) {
+			if (!existente.isAtiva()) {
+				throw new IllegalStateException("Imagem de sistema removida logicamente");
+			}
+			if (!arquivoExiste(existente.getStorageKey())) {
+				rematerializarArquivo(existente, contentValidator.validate(arquivo));
+				log.info("Arquivo de imagem de sistema rematerializado: origem={}", nomeOrigem);
+			}
+			return existente;
+		}
+
+		ImageContentValidator.ValidatedImage validada = contentValidator.validate(arquivo);
+		String storageKey = null;
+		ImageStorage.PreparedImage prepared = null;
+		boolean promotionAttempted = false;
+		try {
+			storageKey = Objects.requireNonNull(
+					storage.generateStorageKey(publicId, validada.extension()), "storageKey");
+			// Arquivo órfão (sem registro) só é adotado se for idêntico; nunca é sobrescrito.
+			boolean adotarArquivo = arquivoExiste(storageKey);
+			if (adotarArquivo) {
+				if (!validada.sha256().equals(sha256Armazenado(storageKey))) {
+					throw new IllegalStateException("Arquivo órfão de imagem de sistema diverge do conteúdo esperado");
+				}
+			} else {
+				try (InputStream bytes = validada.openStream()) {
+					prepared = storage.writeTemporary(storageKey, bytes);
+				}
+				if (!storageKey.equals(prepared.storageKey())) {
+					throw new IllegalStateException("Preparação de armazenamento inconsistente");
+				}
+			}
+			Imagem imagem = Imagem.criar(publicId, storageKey, validada.contentType(), validada.sizeBytes(),
+					validada.width(), validada.height(), validada.sha256(), null);
+			Imagem persistida = repository.saveAndFlush(imagem);
+			if (prepared != null) {
+				promotionAttempted = true;
+				storage.promote(prepared);
+				registrarLimpezaNoRollback(storageKey);
+			}
+			return persistida;
+		} catch (IOException | RuntimeException exception) {
+			compensar(storageKey, prepared, exception, promotionAttempted);
+			throw exception;
+		}
+	}
+
+	private String sha256Armazenado(String storageKey) throws IOException {
+		try (InputStream bytes = storage.read(storageKey)) {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			byte[] buffer = new byte[8192];
+			int lidos;
+			while ((lidos = bytes.read(buffer)) != -1) {
+				digest.update(buffer, 0, lidos);
+			}
+			return HexFormat.of().formatHex(digest.digest());
+		} catch (NoSuchAlgorithmException exception) {
+			throw new IllegalStateException("SHA-256 não disponível na JVM", exception);
+		}
+	}
+
+	private boolean arquivoExiste(String storageKey) throws IOException {
+		try (InputStream ignored = storage.read(storageKey)) {
+			return true;
+		} catch (NoSuchFileException | FileNotFoundException exception) {
+			return false;
+		}
+	}
+
+	private void rematerializarArquivo(Imagem imagem, ImageContentValidator.ValidatedImage validada)
+			throws IOException {
+		if (!imagem.getContentType().equals(validada.contentType())) {
+			throw new IllegalStateException("Tipo da imagem de sistema divergente do registro");
+		}
+		ImageStorage.PreparedImage prepared;
+		try (InputStream bytes = validada.openStream()) {
+			prepared = storage.writeTemporary(imagem.getStorageKey(), bytes);
+		}
+		try {
+			storage.promote(prepared);
+		} catch (IOException | RuntimeException exception) {
+			try {
+				storage.discard(prepared);
+			} catch (IOException cleanupFailure) {
+				exception.addSuppressed(cleanupFailure);
+			}
 			throw exception;
 		}
 	}

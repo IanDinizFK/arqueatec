@@ -1,16 +1,20 @@
 import React from "react";
-import { Box, Chip, Container, Grid, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Chip, Container, Grid, Paper, Stack, Typography } from "@mui/material";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import type { CertificationItem } from "../../features/home/home-content";
 import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
 import { ScrollReveal } from "../common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import type { HomeCertificationMessageId, TranslationKey } from "../../i18n/messages";
+import { ax, tint } from "../../theme";
 
 /**
  * HomeCertificationsHeader
  * Cabeçalho da seção revelado individualmente ao entrar no viewport.
  */
 export const HomeCertificationsHeader: React.FC = () => {
+  const { t } = useI18n();
   return (
     <ScrollReveal variant="fadeUp">
       <Stack
@@ -22,12 +26,12 @@ export const HomeCertificationsHeader: React.FC = () => {
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Chip
-            icon={<VerifiedUserOutlinedIcon aria-hidden="true" sx={{ fontSize: "1rem !important", color: "#38bdf8 !important" }} />}
-            label="Conformidade & Rigor Científico"
+            icon={<VerifiedUserOutlinedIcon aria-hidden="true" sx={{ fontSize: "1rem !important", color: `${ax.accentText} !important` }} />}
+            label={t("home.certificationsEyebrow")}
             size="small"
             sx={{
-              bgcolor: alpha("#38bdf8", 0.12),
-              color: "#38bdf8",
+              bgcolor: tint(ax.accentSolid, 12),
+              color: ax.accentText,
               fontWeight: 700,
               fontSize: "0.75rem",
               borderRadius: 1.5,
@@ -42,26 +46,25 @@ export const HomeCertificationsHeader: React.FC = () => {
           sx={{
             fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.75rem" },
             fontWeight: 800,
-            color: "#ffffff",
+            color: ax.text,
             letterSpacing: "-0.02em",
             lineHeight: 1.2,
             textWrap: "balance",
           }}
         >
-          Certificações & Validações Técnicas
+          {t("home.certificationsTitle")}
         </Typography>
 
         <Typography
           variant="body1"
           sx={{
             fontSize: { xs: "1rem", sm: "1.125rem" },
-            color: "#94a3b8",
+            color: ax.textSubtle,
             lineHeight: 1.6,
             textWrap: "pretty",
           }}
         >
-          A tecnologia NoFire é desenvolvida com base em ensaios laboratoriais certificados e testes de campo supervisionados,
-          atestando segurança, confiança, responsabilidade e compromisso com o meio ambiente.
+          {t("home.localized.certificationsDescription")}
         </Typography>
       </Stack>
     </ScrollReveal>
@@ -79,6 +82,11 @@ interface HomeCertificationCardProps {
  * quando o usuário rola até a respectiva linha de cards.
  */
 export const HomeCertificationCard: React.FC<HomeCertificationCardProps> = ({ item, index }) => {
+  const { t } = useI18n();
+  const itemId = item.id as HomeCertificationMessageId;
+  const badgeKey = `home.localized.certificationItems.${itemId}.badge` as TranslationKey;
+  const descriptionKey = `home.localized.certificationItems.${itemId}.description` as TranslationKey;
+  const institutionKey = `home.localized.certificationItems.${itemId}.institution` as TranslationKey;
   return (
     <ScrollReveal
       variant="scale"
@@ -93,15 +101,15 @@ export const HomeCertificationCard: React.FC<HomeCertificationCardProps> = ({ it
           p: { xs: 3, sm: 3.5 },
           height: "100%",
           borderRadius: 3,
-          bgcolor: alpha("#ffffff", 0.04),
+          bgcolor: tint(ax.text, 4),
           border: "1px solid",
-          borderColor: alpha("#ffffff", 0.1),
+          borderColor: ax.border,
           display: "flex",
           flexDirection: "column",
           transition: "border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease",
           "&:hover": {
-            borderColor: alpha("#38bdf8", 0.5),
-            bgcolor: alpha("#ffffff", 0.08),
+            borderColor: tint(ax.accentSolid, 50),
+            bgcolor: tint(ax.text, 8),
             transform: "translateY(-4px)",
           },
           "@media (prefers-reduced-motion: reduce)": {
@@ -114,11 +122,11 @@ export const HomeCertificationCard: React.FC<HomeCertificationCardProps> = ({ it
         {/* Badge no topo */}
         <Box sx={{ mb: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Chip
-            label={item.badge}
+            label={t(badgeKey)}
             size="small"
             sx={{
-              bgcolor: alpha("#1976d2", 0.25),
-              color: "#93c5fd",
+              bgcolor: tint(ax.accentSolid, 25),
+              color: ax.accentText,
               fontWeight: 700,
               fontSize: "0.75rem",
               borderRadius: 1,
@@ -126,7 +134,7 @@ export const HomeCertificationCard: React.FC<HomeCertificationCardProps> = ({ it
           />
           <WorkspacePremiumOutlinedIcon
             aria-hidden="true"
-            sx={{ color: "#38bdf8", fontSize: 22, opacity: 0.8 }}
+            sx={{ color: ax.accentText, fontSize: 22, opacity: 0.8 }}
           />
         </Box>
 
@@ -137,7 +145,7 @@ export const HomeCertificationCard: React.FC<HomeCertificationCardProps> = ({ it
           sx={{
             fontSize: "1.2rem",
             fontWeight: 700,
-            color: "#ffffff",
+            color: ax.text,
             mb: 1.25,
             lineHeight: 1.3,
             textWrap: "balance",
@@ -150,23 +158,23 @@ export const HomeCertificationCard: React.FC<HomeCertificationCardProps> = ({ it
         <Typography
           variant="body2"
           sx={{
-            color: "#cbd5e1",
+            color: ax.textMuted,
             lineHeight: 1.6,
             mb: 2.5,
             flexGrow: 1,
             textWrap: "pretty",
           }}
         >
-          {item.description}
+          {t(descriptionKey)}
         </Typography>
 
         {/* Instituição validadora */}
-        <Box sx={{ pt: 1.5, borderTop: "1px solid", borderColor: alpha("#ffffff", 0.08) }}>
+        <Box sx={{ pt: 1.5, borderTop: "1px solid", borderColor: ax.border }}>
           <Typography
             variant="caption"
-            sx={{ color: "#64748b", fontWeight: 600, display: "block" }}
+            sx={{ color: ax.textSubtle, fontWeight: 600, display: "block" }}
           >
-            {item.institution}
+            {t(institutionKey)}
           </Typography>
         </Box>
       </Paper>
@@ -187,10 +195,10 @@ export const HomeCertifications: React.FC = () => {
       aria-labelledby="certifications-heading"
       sx={{
         py: { xs: 8, sm: 10, md: 12 },
-        bgcolor: "#0a192f", // Deep Navy
-        color: "#ffffff",
+        bgcolor: ax.surface, // Deep Navy
+        color: ax.text,
         borderBottom: "1px solid",
-        borderColor: alpha("#ffffff", 0.08),
+        borderColor: ax.border,
       }}
     >
       <Container maxWidth="lg">

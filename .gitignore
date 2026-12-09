@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Saídas temporárias (capturas de tela, relatórios do Playwright)
+.tmp/
+frontend/test-results/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

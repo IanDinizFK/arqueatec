@@ -49,7 +49,7 @@ public class AuthService {
 		String accessToken = jwtService.emitirAccessToken(usuario, agora);
 		RefreshTokenService.IssuedRefreshToken refresh = refreshTokenService.emitir(usuario, agora);
 		metrics.authSuccess();
-		return new AuthenticationResult(usuario, accessToken, agora, refresh.expiraEm(), refresh.token());
+		return new AuthenticationResult(usuario, accessToken, jwtService.expiracaoAccessToken(agora), refresh.expiraEm(), refresh.token());
 	}
 
 	private static String normalizarEmail(String email) {

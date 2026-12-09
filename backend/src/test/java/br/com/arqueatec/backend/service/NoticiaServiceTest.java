@@ -2,7 +2,10 @@ package br.com.arqueatec.backend.service;
 
 import br.com.arqueatec.backend.domain.auditoria.AcaoAuditoria;
 import br.com.arqueatec.backend.domain.auditoria.ResultadoAuditoria;
+import br.com.arqueatec.backend.domain.imagem.Imagem;
 import br.com.arqueatec.backend.domain.noticia.EstadoEditorial;
+import br.com.arqueatec.backend.domain.noticia.FormatoConteudo;
+import br.com.arqueatec.backend.exception.ConteudoNoticiaInvalidoException;
 import br.com.arqueatec.backend.domain.noticia.Noticia;
 import br.com.arqueatec.backend.exception.NoticiaEstadoInvalidoException;
 import br.com.arqueatec.backend.exception.NoticiaImagemConflitoException;
@@ -206,5 +209,116 @@ class NoticiaServiceTest {
 	private static Noticia noticia(UUID publicId, EstadoEditorial estado) {
 		return Noticia.criar(publicId, "noticia-teste", "tag", "Título", "Resumo", "Conteúdo",
 				estado == EstadoEditorial.PUBLICADO ? AGORA : null, null, null, null, estado, 0, AUTOR);
+	}
+
+	// ---- Spec 026: documento editorial v1 ----
+
+	private static final UUID FIGURA_1 = UUID.fromString("11111111-1111-4111-8111-111111111111");
+	private static final UUID FIGURA_2 = UUID.fromString("22222222-2222-4222-8222-222222222222");
+
+	private static String documentoComFiguras(UUID... figuras) {
+		StringBuilder blocos = new StringBuilder("{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Abertura\"}]}");
+		for (UUID figura : figuras) {
+			blocos.append(",{\"type\":\"figura\",\"attrs\":{\"imagemPublicId\":\"").append(figura)
+					.append("\",\"alt\":\"Foto\"}}");
+		}
+		return "{\"type\":\"doc\",\"content\":[" + blocos + "]}";
+	}
+
+	private static Imagem imagem(UUID publicId) {
+		return Imagem.criar(publicId, publicId + ".png", "image/png", 10, 800, 600, "a".repeat(64), AUTOR);
+	}
+
+	@Test
+	void deveCriarDocumentoEditorialEVincularFigurasNaOrdem() {
+		when(repository.existsBySlugAndExcluidoEmIsNull("rica")).thenReturn(false);
+		Imagem primeira = imagem(FIGURA_1);
+		Imagem segunda = imagem(FIGURA_2);
+		when(imagemRepository.findByPublicIdAndExcluidoEmIsNull(FIGURA_1)).thenReturn(Optional.of(primeira));
+		when(imagemRepository.findByPublicIdAndExcluidoEmIsNull(FIGURA_2)).thenReturn(Optional.of(segunda));
+
+		Noticia noticia = service.criar("rica", "tag", "Título", "Resumo", documentoComFiguras(FIGURA_2, FIGURA_1, FIGURA_2),
+				FormatoConteudo.DOCUMENTO_V1, null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+
+		assertThat(noticia.getFormatoConteudo()).isEqualTo(FormatoConteudo.DOCUMENTO_V1);
+		assertThat(noticia.getImagensConteudo()).extracting(vinculo -> vinculo.getImagem())
+				.containsExactly(segunda, primeira, segunda);
+		ArgumentCaptor<Collection<String>> campos = ArgumentCaptor.forClass(Collection.class);
+		verify(auditoriaService).registrar(eq(AUTOR), eq("noticia"), isNull(), eq(AcaoAuditoria.CRIAR),
+				eq(ResultadoAuditoria.SUCESSO), campos.capture());
+		assertThat(campos.getValue()).contains("conteudo", "formato_conteudo").doesNotContain("Abertura");
+	}
+
+	@Test
+	void deveRejeitarDocumentoInvalidoSemGravar() {
+		when(repository.existsBySlugAndExcluidoEmIsNull("invalida")).thenReturn(false);
+
+		assertThatThrownBy(() -> service.criar("invalida", "tag", "Título", "Resumo",
+				"{\"type\":\"doc\",\"content\":[{\"type\":\"iframe\"}]}", FormatoConteudo.DOCUMENTO_V1, null, null,
+				null, null, 0, EstadoEditorial.RASCUNHO, AUTOR))
+				.isInstanceOf(ConteudoNoticiaInvalidoException.class);
+		verify(repository, never()).saveAndFlush(any());
+	}
+
+	@Test
+	void deveRecusarFiguraComImagemInexistente() {
+		when(repository.existsBySlugAndExcluidoEmIsNull("sem-imagem")).thenReturn(false);
+		when(imagemRepository.findByPublicIdAndExcluidoEmIsNull(FIGURA_1)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.criar("sem-imagem", "tag", "Título", "Resumo", documentoComFiguras(FIGURA_1),
+				FormatoConteudo.DOCUMENTO_V1, null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR))
+				.isInstanceOf(NoticiaImagemConflitoException.class);
+		verify(repository, never()).saveAndFlush(any());
+	}
+
+	@Test
+	void atualizarSemFormatoMantemDocumentoEFiguras() {
+		Imagem primeira = imagem(FIGURA_1);
+		when(imagemRepository.findByPublicIdAndExcluidoEmIsNull(FIGURA_1)).thenReturn(Optional.of(primeira));
+		when(repository.existsBySlugAndExcluidoEmIsNull("mantem")).thenReturn(false);
+		Noticia noticia = service.criar("mantem", "tag", "Título", "Resumo", documentoComFiguras(FIGURA_1),
+				FormatoConteudo.DOCUMENTO_V1, null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+		when(repository.findByPublicId(noticia.getPublicId())).thenReturn(Optional.of(noticia));
+		when(repository.existsBySlugAndExcluidoEmIsNullAndPublicIdNot("mantem", noticia.getPublicId())).thenReturn(false);
+
+		service.atualizar(noticia.getPublicId(), 0L, "mantem", "tag", "Título novo", "Resumo",
+				documentoComFiguras(FIGURA_1), null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+
+		assertThat(noticia.getFormatoConteudo()).isEqualTo(FormatoConteudo.DOCUMENTO_V1);
+		assertThat(noticia.getImagensConteudo()).hasSize(1);
+	}
+
+	@Test
+	void textoPuroNaoPassaPeloValidadorNemVinculaFiguras() {
+		when(repository.existsBySlugAndExcluidoEmIsNull("texto")).thenReturn(false);
+
+		Noticia noticia = service.criar("texto", "tag", "Título", "Resumo", "{\"type\":\"iframe\"}", null, null, null,
+				null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+
+		assertThat(noticia.getFormatoConteudo()).isEqualTo(FormatoConteudo.TEXTO);
+		assertThat(noticia.getImagensConteudo()).isEmpty();
+	}
+
+	@Test
+	void atualizarParaTextoRemoveFigurasERedimensionaVinculos() {
+		Imagem primeira = imagem(FIGURA_1);
+		Imagem segunda = imagem(FIGURA_2);
+		when(imagemRepository.findByPublicIdAndExcluidoEmIsNull(FIGURA_1)).thenReturn(Optional.of(primeira));
+		when(imagemRepository.findByPublicIdAndExcluidoEmIsNull(FIGURA_2)).thenReturn(Optional.of(segunda));
+		when(repository.existsBySlugAndExcluidoEmIsNull("evolui")).thenReturn(false);
+		Noticia noticia = service.criar("evolui", "tag", "Título", "Resumo", documentoComFiguras(FIGURA_1, FIGURA_2),
+				FormatoConteudo.DOCUMENTO_V1, null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+		when(repository.findByPublicId(noticia.getPublicId())).thenReturn(Optional.of(noticia));
+		when(repository.existsBySlugAndExcluidoEmIsNullAndPublicIdNot("evolui", noticia.getPublicId())).thenReturn(false);
+
+		service.atualizar(noticia.getPublicId(), 0L, "evolui", "tag", "Título", "Resumo", documentoComFiguras(FIGURA_2),
+				FormatoConteudo.DOCUMENTO_V1, null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+		assertThat(noticia.getImagensConteudo()).extracting(vinculo -> vinculo.getImagem()).containsExactly(segunda);
+		assertThat(noticia.getImagensConteudo()).extracting(vinculo -> vinculo.getPosicao()).containsExactly(0);
+
+		service.atualizar(noticia.getPublicId(), 0L, "evolui", "tag", "Título", "Resumo", "Texto simples",
+				FormatoConteudo.TEXTO, null, null, null, null, 0, EstadoEditorial.RASCUNHO, AUTOR);
+		assertThat(noticia.getFormatoConteudo()).isEqualTo(FormatoConteudo.TEXTO);
+		assertThat(noticia.getImagensConteudo()).isEmpty();
 	}
 }

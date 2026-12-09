@@ -35,4 +35,20 @@ class OperationalMetricsTest {
 		assertThat(registry.get("arqueatec.image.bytes").counter().getId().getTags()).isEmpty();
 		assertThat(registry.get("arqueatec.image.storage.usage_ratio").gauge().getId().getTags()).isEmpty();
 	}
+
+	@Test
+	void deveRegistrarMetricasDeExportacaoDeContatosComTagResultado(@TempDir Path root) {
+		SimpleMeterRegistry registry = new SimpleMeterRegistry();
+		OperationalMetrics metrics = new OperationalMetrics(registry,
+				new ImageStorageProperties(root.toAbsolutePath(), DataSize.ofMegabytes(5), 4096, 4096));
+
+		metrics.contactExportSuccess(120);
+		metrics.contactExportLimit();
+		metrics.contactExportError();
+
+		assertThat(registry.get("arqueatec.contact.export").tag("result", "success").counter().count()).isEqualTo(1);
+		assertThat(registry.get("arqueatec.contact.export").tag("result", "limit").counter().count()).isEqualTo(1);
+		assertThat(registry.get("arqueatec.contact.export").tag("result", "error").counter().count()).isEqualTo(1);
+		assertThat(registry.get("arqueatec.contact.export.rows").summary().totalAmount()).isEqualTo(120);
+	}
 }

@@ -6,6 +6,7 @@ import br.com.arqueatec.backend.web.dto.imagem.ImagemResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -26,7 +27,10 @@ public class NoticiaMapper {
 				safeNoticia.getPublicacao(),
 				imagemUrl(safeNoticia),
 				safeNoticia.getImagemAlt(),
-				safeNoticia.getDestino());
+				safeNoticia.getDestino(),
+				safeNoticia.getFormatoConteudo(),
+				imagensConteudo(safeNoticia),
+				safeNoticia.getContextoPublicacao());
 	}
 
 	/** Mapeia uma notícia para o backoffice sem storage key, autoria ou exclusão. */
@@ -48,7 +52,10 @@ public class NoticiaMapper {
 				safeNoticia.getDestino(),
 				safeNoticia.getEstado(),
 				safeNoticia.getOrdem(),
-				safeNoticia.getVersao());
+				safeNoticia.getVersao(),
+				safeNoticia.getFormatoConteudo(),
+				imagensConteudo(safeNoticia),
+				safeNoticia.getContextoPublicacao());
 	}
 
 	/** Converte cada item da página, preservando somente metadados de paginação tipados. */
@@ -61,6 +68,16 @@ public class NoticiaMapper {
 	public NoticiaPageResponse<AdminNoticiaResponse> toAdminPage(Page<Noticia> page) {
 		Page<AdminNoticiaResponse> mapped = Objects.requireNonNull(page, "page").map(this::toAdminResponse);
 		return NoticiaPageResponse.from(mapped);
+	}
+
+	/** Imagens distintas das figuras do corpo, na ordem de aparição. */
+	private static List<ImagemConteudoResponse> imagensConteudo(Noticia noticia) {
+		return noticia.getImagensConteudo().stream()
+				.map(vinculo -> vinculo.getImagem())
+				.distinct()
+				.map(imagem -> new ImagemConteudoResponse(imagem.getPublicId(),
+						ImagemResponse.publicUrl(imagem.getPublicId()), imagem.getLargura(), imagem.getAltura()))
+				.toList();
 	}
 
 	private static String imagemUrl(Noticia noticia) {

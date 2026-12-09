@@ -1,118 +1,126 @@
-export type FieldRecordKind = "demonstration" | "test" | "reportedResult";
+export type FieldRecordKind = "fieldTest" | "application";
+
+export interface FieldFact {
+  readonly value: string;
+  readonly label: string;
+}
 
 export interface FieldMediaConfig {
-  readonly url: string;
+  readonly status: "available" | "comingSoon";
+  readonly youtubeId?: string;
   readonly title: string;
   readonly description: string;
   readonly credit: string;
 }
 
-export interface FieldImageConfig {
-  readonly src: string;
-  readonly alt: string;
-  readonly caption?: string;
-}
-
 export interface FieldRecord {
   readonly id: string;
   readonly kind: FieldRecordKind;
+  readonly eyebrow: string;
   readonly title: string;
-  readonly scenario: string;
-  readonly method: string;
-  readonly limitations: string;
-  readonly resultDescription?: string;
-  readonly sourceLabel: string;
-  readonly media?: FieldMediaConfig;
-  readonly image?: FieldImageConfig;
-  readonly approvalState: "approved";
+  readonly summary: string;
+  readonly location?: string;
+  readonly context: string;
+  readonly activity: string;
+  readonly outcome: string;
+  readonly interpretationNote: string;
+  readonly facts?: readonly FieldFact[];
+  readonly participants?: readonly string[];
+  readonly acknowledgements?: string;
+  readonly englishSummary?: string;
+  readonly media: FieldMediaConfig;
 }
 
 export interface FieldRecordsPageIntro {
   readonly eyebrow: string;
   readonly title: string;
-  readonly subtitle?: string;
   readonly description: string;
   readonly badge: string;
 }
 
-export const KIND_LABELS: Record<FieldRecordKind, { label: string; description: string }> = {
-  demonstration: {
-    label: "Demonstração Controlada",
-    description: "Ensaio prático em campo delimitado para observação visual e operacional do comportamento da barreira.",
-  },
-  test: {
-    label: "Teste Padronizado",
-    description: "Ensaio com parâmetros controlados, medições prévias e protocolo metodológico formal.",
-  },
-  reportedResult: {
-    label: "Resultado Comunicado",
-    description: "Registro de observação em propriedade produtiva reportado segundo condições locais identificadas.",
-  },
+export const KIND_LABELS: Record<FieldRecordKind, string> = {
+  fieldTest: "Protocolo em campo",
+  application: "Aplicação demonstrativa",
 };
 
 export const FIELD_PAGE_INTRO: FieldRecordsPageIntro = {
-  eyebrow: "Evidências & Protocolos Operacionais",
-  title: "Resultados em Campo",
-  subtitle: "Ensaios Controlados, Demonstrações e Protocolos Técnicos",
+  eyebrow: "NoFire em situações reais",
+  title: "Do laboratório para o campo",
   description:
-    "Apresentação transparente de registros de campo, protocolos controlados e condições reais de aplicação da formulação NoFire, diferenciando com rigor o que é demonstração, teste técnico e observação relatada.",
-  badge: "Transparência Metodológica & Rigor Técnico",
+    "Cada registro reúne o contexto, quem participou e o que foi observado — para mostrar a tecnologia fora do laboratório sem apagar os limites de cada experiência.",
+  badge: "Resultados em campo",
 };
 
-/**
- * Registros de campo com aprovação editorial expressa da equipe Arqueatec.
- * Conforme AC-001, AC-002 e AC-003, cada registro contém cenário, método,
- * limitações técnicas conhecidas e a indicação de sua fonte/origem.
- */
-export const APPROVED_FIELD_RECORDS: readonly FieldRecord[] = [
+export const FIELD_RECORDS: readonly FieldRecord[] = [
   {
-    id: "demonstracao-aceiro-palhada",
-    kind: "demonstration",
-    title: "Demonstração Controlada em Faixa de Aceiro de Biomassa",
-    scenario:
-      "Área experimental contígua a canavial em período seco de entressafra, com cobertura densa de palhada residual e baixa umidade relativa.",
-    method:
-      "Aplicação terrestre da formulação NoFire em faixa linear contínua com bicos leque convencionais, formando barreira retardante perimetral.",
-    limitations:
-      "Ensaio realizado sob velocidade de vento inferior a 25 km/h em palhada seca. Não constitui garantia de extinção em frentes com tempestades de fogo ou sem aceiro mecânico associado.",
-    resultDescription:
-      "A faixa tratada conteve o avanço do fogo contíguo por retardamento superficial e formação de crosta carbonácea inerte, preservando o talhão adjacente.",
-    sourceLabel: "Registro Técnico Arqueatec — Protocolo Experimental 2026/01",
-    image: {
-      src: "/assets/field/aceiro-canavial.jpg",
-      alt: "Fotografia de demonstração de aceiro com biomassa tratada por NoFire íntegra após teste térmico",
-      caption: "Registro de campo: faixa tratada com NoFire permanece verde e protegida enquanto a palhada contígua foi testada sob chama controlada.",
+    id: "ecif-cbmpb-patos",
+    kind: "fieldTest",
+    eyebrow: "III Estágio de Combate a Incêndio Florestal",
+    title: "NOFIRE testado com o Corpo de Bombeiros Militar da Paraíba",
+    summary:
+      "A Arqueatec acompanhou uma atividade de campo do 3º Comando Regional de Bombeiro Militar, em Patos (PB), para observar o NOFIRE como barreira de proteção em um cenário severo do sertão.",
+    location: "Patos, Paraíba",
+    context:
+      "Vegetação seca, terreno inclinado, umidade abaixo de 7% e temperatura acima de 35 °C compuseram o cenário informado para a atividade.",
+    activity:
+      "O produto foi aplicado como barreira de proteção durante o III ECIF, em uma instrução prática com a participação de 20 bombeiros militares. A SEMAS-PB apoiou uma das instruções.",
+    outcome:
+      "Segundo o registro fornecido pela Arqueatec, o NOFIRE demonstrou eficiência como barreira de proteção durante os testes realizados e foi aprovado nessa atividade de campo.",
+    interpretationNote:
+      "Este conteúdo documenta a atividade e as condições informadas pela Arqueatec. O resultado deve ser interpretado dentro desse cenário e não como garantia universal para qualquer incêndio, terreno ou forma de aplicação.",
+    facts: [
+      { value: "20", label: "bombeiros militares participantes" },
+      { value: "< 7%", label: "umidade registrada no cenário" },
+      { value: "> 35 °C", label: "temperatura durante a atividade" },
+    ],
+    participants: [
+      "Corpo de Bombeiros Militar do Estado da Paraíba",
+      "3º Comando Regional de Bombeiro Militar",
+      "SEMAS-PB",
+    ],
+    acknowledgements:
+      "Agradecimento ao Oficial Idylgeikson, ao Major Benevaldo e aos militares envolvidos pela autorização, colaboração e profissionalismo.",
+    media: {
+      status: "available",
+      youtubeId: "SmSEZIfDxSU",
+      title: "NOFIRE durante o III ECIF, em Patos (PB)",
+      description:
+        "Registro audiovisual da atividade de campo em que o NOFIRE foi aplicado como barreira de proteção em vegetação seca do sertão paraibano.",
+      credit: "Arqueatec",
     },
-    approvalState: "approved",
   },
   {
-    id: "teste-resistencia-termica-estrutural",
-    kind: "test",
-    title: "Ensaio de Barreira Retardante em Perímetro de Instalação",
-    scenario:
-      "Entorno de cerca e posteamento de madeira contíguo a pastagem seca em área de transição rural.",
-    method:
-      "Aspersão localizada de NoFire sobre estruturas de madeira e solo circunvizinho 24 horas antes do início da frente térmica simulada.",
-    limitations:
-      "Avaliação de proteção passiva estrutural em materiais celulósicos expostos; eficácia condicionada à aplicação uniforme e ausência de encharcamento por chuva torrencial imediatamente pós-aplicação.",
-    resultDescription:
-      "Manutenção da integridade física dos postes tratados sem combustão profunda das peças sob passagem de fogo rasteiro, preservando a estrutura perimetral.",
-    sourceLabel: "Ensaio de Campo Controlado — Equipe Técnica Arqueatec",
-    approvalState: "approved",
-  },
-  {
-    id: "teste-eficiencia-hidrica-combate",
-    kind: "test",
-    title: "Ensaio Comparativo de Eficiência Térmica e Redução de Recursos Hídricos",
-    scenario:
-      "Ambiente experimental controlado com vegetação densa sob estresse térmico simulado, avaliando cinética de extinção e consumo de água.",
-    method:
-      "Aplicação comparativa direta de nanobiogel NoFire disperso em água versus água pura em sistema de pressurização com bicos de alta vazão.",
-    limitations:
-      "Parâmetros quantificados em ensaios laboratoriais e de bancada de campo com apoio da UFPE; o consumo hídrico em campo aberto varia conforme relevo, biomassa e velocidade do vento.",
-    resultDescription:
-      "Redução de até -61% no tempo de combate e abatimento das chamas, e diminuição de até -63% no volume total de água consumido no controle, garantindo barreira ativa por até 24 horas.",
-    sourceLabel: "Validação Experimental — Parque Tecnológico UFPE / FACEPE",
-    approvalState: "approved",
+    id: "barreira-agricola",
+    kind: "application",
+    eyebrow: "Proteção de áreas agrícolas",
+    title: "Uma barreira para ajudar a conter o avanço do fogo",
+    summary:
+      "Em áreas agrícolas, o NoFire é aplicado sobre a vegetação para formar uma faixa de proteção e ajudar a reduzir a propagação do fogo.",
+    context:
+      "A aplicação é voltada à proteção de lavouras, do solo e das pessoas que vivem e trabalham no campo.",
+    activity:
+      "O registro audiovisual apresenta o uso do produto como barreira de proteção em ambiente agrícola.",
+    outcome:
+      "A demonstração comunica a finalidade preventiva da barreira. Dados comparativos ou métricas de desempenho não foram informados para este registro.",
+    interpretationNote:
+      "As condições de aplicação devem ser avaliadas para cada área. Este registro não substitui orientação técnica nem protocolos de segurança e combate a incêndio.",
+    englishSummary:
+      "NoFire works as a protective barrier, helping prevent fire from spreading in agricultural areas. It supports crop and soil protection and greater peace of mind for people who live and work in the countryside.",
+    media: {
+      status: "available",
+      youtubeId: "VpBuNGBXZSs",
+      title: "NoFire — barreira de proteção contra incêndios",
+      description:
+        "Registro audiovisual da aplicação do NoFire como barreira de proteção em área agrícola.",
+      credit: "Imagens e edição: CMCdigital",
+    },
   },
 ];
+
+export const INNOVATION_ECOSYSTEM = {
+  origin: "Tecnologia desenvolvida na Universidade Federal de Pernambuco (UFPE)",
+  incubation: "Incubação no ecossistema da UFPE e na IncubaScience/CETENE",
+  supporters: ["SECTI Pernambuco", "FACEPE", "Frontier Tech Hub"],
+} as const;
+
+export const APPROVED_FIELD_RECORDS = FIELD_RECORDS;

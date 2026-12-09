@@ -14,3 +14,5 @@ interface Window {
     readonly cartoBasemapsApiKey?: string;
   };
 }
+
+declare const __ARQUEATEC_ADMIN_BUILD__: boolean;

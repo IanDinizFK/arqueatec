@@ -1,24 +1,28 @@
-import {
-  HOME_APPROVED_CONTENT,
-  type NewsItem,
-} from "../home/home-content";
+import type { NoticiaView } from "./noticia-view";
 
-export const NOTICIAS_MOCK: readonly NewsItem[] = HOME_APPROVED_CONTENT.news;
-
-export const getNoticiaPath = (noticiaId: string): string =>
-  `/noticias/${encodeURIComponent(noticiaId)}`;
-
-export const buscarNoticiaMock = (noticiaId?: string): NewsItem | undefined =>
-  NOTICIAS_MOCK.find((noticia) => noticia.id === noticiaId);
-
-export const listarNoticiasRelacionadas = (
-  noticiaId: string,
-  limite = 3,
-): readonly NewsItem[] =>
-  NOTICIAS_MOCK.filter((noticia) => noticia.id !== noticiaId).slice(0, limite);
+export const getNoticiaPath = (slug: string): string => `/noticias/${encodeURIComponent(slug)}`;
 
 export const separarParagrafos = (conteudo: string): readonly string[] =>
   conteudo
     .split(/\n+/)
     .map((paragrafo) => paragrafo.trim())
     .filter(Boolean);
+
+export type FormatadorData = (
+  value: Date | string | number,
+  options?: Intl.DateTimeFormatOptions,
+) => string;
+
+/** Data de publicação por extenso no idioma ativo; vazio quando a data é inválida. */
+export const formatarDataNoticia = (
+  noticia: Pick<NoticiaView, "dataPublicacao">,
+  formatDate: FormatadorData,
+): string => {
+  if (Number.isNaN(new Date(noticia.dataPublicacao).getTime())) return "";
+  return formatDate(noticia.dataPublicacao, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+};

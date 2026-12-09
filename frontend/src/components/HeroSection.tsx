@@ -1,6 +1,7 @@
 import { Box, Typography, Container, Button, Stack } from '@mui/material';
 import { keyframes } from '@mui/system';
 import useReveal from '../hooks/useReveal';
+import { ax, tint } from "../theme";
 
 const fadeIn = keyframes`
   from {
@@ -29,13 +30,13 @@ const slideIn = keyframes`
 
 const glowPulse = keyframes`
   0% {
-    text-shadow: 0 0 10px rgba(160,210,255,0.15);
+    text-shadow: 0 0 10px ${tint(ax.inverseAccent, 15)};
   }
   50% {
-    text-shadow: 0 0 20px rgba(178,229,255,0.5), 0 0 34px rgba(64,182,255,0.35);
+    text-shadow: 0 0 20px ${tint(ax.inverseAccent, 50)}, 0 0 34px ${tint(ax.inverseAccent, 35)};
   }
   100% {
-    text-shadow: 0 0 10px rgba(160,210,255,0.15);
+    text-shadow: 0 0 10px ${tint(ax.inverseAccent, 15)};
   }
 `;
 
@@ -94,7 +95,7 @@ const HeroSection = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(135deg, rgba(3, 14, 30, 0.92) 0%, rgba(9, 32, 60, 0.85) 55%, rgba(5, 48, 86, 0.75) 100%)',
+          background: `linear-gradient(135deg, ${tint(ax.inverseBg, 92)} 0%, ${tint(ax.inverseSurface, 85)} 55%, ${tint(ax.inverseSurface, 75)} 100%)`,
           zIndex: 1,
         },
         '&::after': {
@@ -104,7 +105,7 @@ const HeroSection = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(120deg, rgba(68, 194, 255, 0.22) 0%, rgba(33, 150, 243, 0.18) 45%, rgba(7, 71, 166, 0.2) 100%), url(/wave-pattern.svg)',
+          background: `linear-gradient(120deg, ${tint(ax.inverseAccent, 22)} 0%, ${tint(ax.inverseAccent, 18)} 45%, ${tint(ax.inverseAccent, 20)} 100%), url(/wave-pattern.svg)`,
           backgroundRepeat: 'no-repeat',
           backgroundSize: 'cover',
           opacity: 0.25,
@@ -150,10 +151,10 @@ const HeroSection = () => {
               animation: isVisible
                 ? `${slideIn} 1.2s cubic-bezier(0.23, 1, 0.32, 1)`
                 : 'none',
-              backgroundImage: 'linear-gradient(120deg, #ffffff 0%, #d6f0ff 45%, #ffffff 100%)',
+              backgroundImage: `linear-gradient(120deg, ${ax.inverseText} 0%, ${ax.inverseAccent} 45%, ${ax.inverseText} 100%)`,
               backgroundClip: 'text',
               color: 'transparent',
-              textShadow: '0 0 18px rgba(112, 196, 255, 0.35)',
+              textShadow: `0 0 18px ${tint(ax.inverseAccent, 35)}`,
               letterSpacing: '0.1em'
             }}
           >
@@ -162,7 +163,7 @@ const HeroSection = () => {
           <Typography
             variant="h3"
             sx={{
-              color: '#8fd3ff',
+              color: ax.inverseAccent,
               fontSize: { xs: '1.6rem', md: '2.7rem' },
               opacity: isVisible ? 1 : 0,
               fontWeight: 600,
@@ -170,7 +171,7 @@ const HeroSection = () => {
                 ? `${scaleIn} 1s cubic-bezier(0.23, 1, 0.32, 1) 0.5s, ${glowPulse} 3s ease-in-out 1.5s infinite`
                 : 'none',
               animationFillMode: 'forwards',
-              textShadow: '0 0 18px rgba(112, 196, 255, 0.45)',
+              textShadow: `0 0 18px ${tint(ax.inverseAccent, 45)}`,
               letterSpacing: '0.05em',
               display: 'inline-flex',
               gap: 1,
@@ -181,8 +182,8 @@ const HeroSection = () => {
             <Box
               component="span"
               sx={{
-                color: '#ff4522',
-                textShadow: '0 0 25px rgba(255, 82, 51, 0.55)',
+                color: ax.inverseFire,
+                textShadow: `0 0 25px ${tint(ax.inverseFire, 55)}`,
                 fontWeight: 700,
               }}
             >
@@ -192,7 +193,7 @@ const HeroSection = () => {
           <Typography
             variant="body1"
             sx={{
-              color: 'rgba(232, 244, 255, 0.9)',
+              color: tint(ax.inverseText, 90),
               maxWidth: '800px',
               mb: 2,
               opacity: isVisible ? 1 : 0,
@@ -200,7 +201,7 @@ const HeroSection = () => {
               animationFillMode: 'forwards',
               fontSize: { xs: '1.1rem', md: '1.3rem' },
               lineHeight: 1.8,
-              textShadow: '0 8px 26px rgba(0, 0, 0, 0.55)',
+              textShadow: `0 8px 26px ${ax.shadow}`,
               position: 'relative',
               '&::after': {
                 content: '""',
@@ -209,7 +210,7 @@ const HeroSection = () => {
                 right: 0,
                 width: '70px',
                 height: '3px',
-                background: 'linear-gradient(90deg, #2bb8ff 0%, #7be9ff 100%)',
+                background: `linear-gradient(90deg, ${ax.inverseAccent} 0%, ${ax.inverseAccent} 100%)`,
                 animation: isVisible ? `${slideIn} 1.5s ease-out 1.5s` : 'none',
                 animationFillMode: 'forwards',
               }
@@ -232,12 +233,12 @@ const HeroSection = () => {
                 fontWeight: 700,
                 borderRadius: 999,
                 textTransform: 'none',
-                boxShadow: '0 18px 40px rgba(27, 102, 177, 0.45)',
+                boxShadow: `0 18px 40px ${tint(ax.inverseAccent, 45)}`,
                 transition: 'transform 0.25s ease, box-shadow 0.25s ease',
                 '&:hover': {
                   transform: 'translateY(-3px)',
-                  boxShadow: '0 24px 52px rgba(27, 102, 177, 0.55)',
-                  backgroundImage: 'linear-gradient(135deg, #0d47a1 0%, #29b6f6 100%)',
+                  boxShadow: `0 24px 52px ${tint(ax.inverseAccent, 55)}`,
+                  backgroundImage: `linear-gradient(135deg, ${ax.inverseAccent} 0%, ${ax.inverseAccent} 100%)`,
                 },
               }}
             >

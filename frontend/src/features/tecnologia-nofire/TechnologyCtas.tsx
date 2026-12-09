@@ -1,9 +1,12 @@
 import React from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Container, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Button, Container, Paper, Stack, Typography } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import ContactPhoneOutlinedIcon from "@mui/icons-material/ContactPhoneOutlined";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
+import { ScrollReveal } from "../../components/common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import { ax, tint } from "../../theme";
 
 /**
  * TechnologyCtas
@@ -11,29 +14,37 @@ import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
  * Atende a AC-003 (encaminha para evidência publicada sem alegação infundada) e AC-006 (destinos válidos).
  */
 export const TechnologyCtas: React.FC = () => {
+  const { messages } = useI18n();
+  const content = messages.technology.localized;
   return (
     <Box
       component="section"
       aria-labelledby="technology-cta-heading"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: "#ffffff",
+        bgcolor: ax.surface,
       }}
     >
       <Container maxWidth="lg">
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 4, sm: 6, md: 8 },
-            borderRadius: 4,
-            bgcolor: "#0a192f", // Deep Navy institucional
-            color: "#ffffff",
-            border: "1px solid",
-            borderColor: alpha("#ffffff", 0.12),
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
+        <ScrollReveal variant="fadeUp" threshold={0.1}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 4, sm: 6, md: 8 },
+              borderRadius: 4,
+              bgcolor: ax.inverseBg, // Deep Navy institucional
+              color: ax.inverseText,
+              border: "1px solid",
+              borderColor: ax.inverseBorder,
+              position: "relative",
+              overflow: "hidden",
+              transition: "border-color 0.25s ease, box-shadow 0.25s ease",
+              "&:hover": {
+                borderColor: tint(ax.inverseAccent, 35),
+                boxShadow: `0 20px 45px ${ax.shadow}`,
+              },
+            }}
+          >
           {/* Fundo sutil para efeito visual orgânico */}
           <Box
             aria-hidden="true"
@@ -44,7 +55,7 @@ export const TechnologyCtas: React.FC = () => {
               bottom: 0,
               width: "50%",
               opacity: 0.1,
-              background: "radial-gradient(circle at 100% 0%, #38bdf8 0%, transparent 60%)",
+              background: `radial-gradient(circle at 100% 0%, ${ax.inverseAccent} 0%, transparent 60%)`,
               pointerEvents: "none",
             }}
           />
@@ -58,10 +69,10 @@ export const TechnologyCtas: React.FC = () => {
                   fontWeight: 700,
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
-                  color: "#38bdf8", // Sky 400
+                  color: ax.inverseAccent, // Sky 400
                 }}
               >
-                Aprofunde a Avaliação
+                {messages.content["technology.ctaEyebrow"]}
               </Typography>
 
               <Typography
@@ -70,25 +81,24 @@ export const TechnologyCtas: React.FC = () => {
                 sx={{
                   fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
                   fontWeight: 700,
-                  color: "#ffffff",
+                  color: ax.inverseText,
                   lineHeight: 1.25,
                   textWrap: "balance",
                 }}
               >
-                Da Teoria à Prática: Veja a Proteção no Campo
+                {messages.content["technology.ctaTitle"]}
               </Typography>
 
               <Typography
                 variant="body1"
                 sx={{
-                  color: "#cbd5e1", // Slate 300
+                  color: ax.inverseMuted, // Slate 300
                   fontSize: { xs: "1rem", sm: "1.125rem" },
                   lineHeight: 1.6,
                   textWrap: "pretty",
                 }}
               >
-                Acompanhe os casos e cenários práticos de contenção na seção de Resultados em Campo
-                ou fale diretamente com nossa equipe para planejar a proteção de sua operação.
+                {content.ctaDescription}
               </Typography>
             </Stack>
 
@@ -105,25 +115,25 @@ export const TechnologyCtas: React.FC = () => {
                 size="large"
                 startIcon={<AssessmentOutlinedIcon aria-hidden="true" />}
                 endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />}
-                aria-label="Ver Resultados em Campo: acessar evidências e aplicações práticas"
+                aria-label={content.ctaResultsAria}
                 sx={{
                   minHeight: 48,
                   px: 3.5,
-                  bgcolor: "#1976d2",
-                  color: "#ffffff",
+                  bgcolor: ax.inverseAccent,
+                  color: ax.onAccent,
                   fontWeight: 600,
                   borderRadius: 2,
-                  boxShadow: "0 4px 14px 0 rgba(25, 118, 210, 0.35)",
+                  boxShadow: `0 4px 14px 0 ${tint(ax.inverseAccent, 35)}`,
                   "&:hover": {
-                    bgcolor: "#1565c0",
+                    bgcolor: ax.accentHover,
                   },
                   "&:focus-visible": {
-                    outline: "3px solid #ffffff",
+                    outline: `3px solid ${ax.inverseText}`,
                     outlineOffset: 2,
                   },
                 }}
               >
-                Ver Resultados em Campo
+                {content.ctaResults}
               </Button>
 
               <Button
@@ -132,29 +142,30 @@ export const TechnologyCtas: React.FC = () => {
                 variant="outlined"
                 size="large"
                 startIcon={<ContactPhoneOutlinedIcon aria-hidden="true" />}
-                aria-label="Fale com a Arqueatec: canais de contato e consultoria técnica"
+                aria-label={content.ctaContactAria}
                 sx={{
                   minHeight: 48,
                   px: 3,
-                  borderColor: alpha("#ffffff", 0.4),
-                  color: "#ffffff",
+                  borderColor: tint(ax.inverseText, 40),
+                  color: ax.inverseText,
                   fontWeight: 600,
                   borderRadius: 2,
                   "&:hover": {
-                    borderColor: "#ffffff",
-                    bgcolor: alpha("#ffffff", 0.08),
+                    borderColor: ax.inverseText,
+                    bgcolor: tint(ax.inverseText, 8),
                   },
                   "&:focus-visible": {
-                    outline: "3px solid #ffffff",
+                    outline: `3px solid ${ax.inverseText}`,
                     outlineOffset: 2,
                   },
                 }}
               >
-                Fale com a Arqueatec
+                {content.ctaContact}
               </Button>
             </Stack>
           </Stack>
         </Paper>
+        </ScrollReveal>
       </Container>
     </Box>
   );

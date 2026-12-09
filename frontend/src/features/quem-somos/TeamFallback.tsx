@@ -2,6 +2,8 @@ import React from "react";
 import { Box, Paper, Stack, Typography } from "@mui/material";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
+import { useI18n } from "../../i18n/useI18n";
+import { ax, tint } from "../../theme";
 
 interface TeamFallbackProps {
   title?: string;
@@ -13,10 +15,9 @@ interface TeamFallbackProps {
  * Estado neutro institucional exibido quando fotos ou autorizações de equipe estão em homologação.
  * Conforme AC-003, NÃO renderiza avatares humanos genéricos, nomes fictícios ou cargos simulados.
  */
-export const TeamFallback: React.FC<TeamFallbackProps> = ({
-  title = "Corpo Técnico e Liderança em Registro Institucional",
-  description = "Os perfis executivos, conselho científico e pesquisadores da Arqueatec passam por atualização de dados cadastrais e termo formal de autorização de imagem antes da publicação no portal oficial.",
-}) => {
+export const TeamFallback: React.FC<TeamFallbackProps> = ({ title, description }) => {
+  const { messages } = useI18n();
+  const localized = messages.about.localized;
   return (
     <Paper
       role="status"
@@ -26,8 +27,8 @@ export const TeamFallback: React.FC<TeamFallbackProps> = ({
         p: { xs: 3.5, sm: 4.5 },
         borderRadius: 3,
         border: "1px dashed",
-        borderColor: "#cbd5e1",
-        bgcolor: "#f8fafc",
+        borderColor: ax.border,
+        bgcolor: ax.bgAlt,
       }}
     >
       <Stack spacing={2} alignItems="flex-start">
@@ -40,8 +41,8 @@ export const TeamFallback: React.FC<TeamFallbackProps> = ({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              bgcolor: "rgba(100, 116, 139, 0.12)",
-              color: "#475569",
+              bgcolor: tint(ax.borderStrong, 12),
+              color: ax.textMuted,
             }}
           >
             <GroupsOutlinedIcon aria-hidden="true" sx={{ fontSize: 22 }} />
@@ -52,7 +53,7 @@ export const TeamFallback: React.FC<TeamFallbackProps> = ({
               fontWeight: 700,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
-              color: "#64748b",
+              color: ax.textSubtle,
             }}
           >
             Governança & Equipe
@@ -70,7 +71,7 @@ export const TeamFallback: React.FC<TeamFallbackProps> = ({
             textWrap: "balance",
           }}
         >
-          {title}
+          {title ?? localized.teamFallbackTitle}
         </Typography>
 
         <Typography
@@ -81,7 +82,7 @@ export const TeamFallback: React.FC<TeamFallbackProps> = ({
             maxWidth: "760px",
           }}
         >
-          {description}
+          {description ?? localized.teamFallbackDescription}
         </Typography>
 
         <Box
@@ -92,14 +93,14 @@ export const TeamFallback: React.FC<TeamFallbackProps> = ({
             px: 2,
             py: 1,
             borderRadius: 1.5,
-            bgcolor: "#ffffff",
+            bgcolor: ax.surface,
             border: "1px solid",
-            borderColor: "#e2e8f0",
+            borderColor: ax.border,
           }}
         >
-          <GavelOutlinedIcon aria-hidden="true" sx={{ fontSize: 16, color: "#64748b" }} />
-          <Typography variant="caption" sx={{ color: "#475569", fontWeight: 600 }}>
-            Conformidade com LGPD e autorização prévia de uso de imagem (AC-002 e AC-003)
+          <GavelOutlinedIcon aria-hidden="true" sx={{ fontSize: 16, color: ax.textSubtle }} />
+          <Typography variant="caption" sx={{ color: ax.textMuted, fontWeight: 600 }}>
+            {localized.teamFallbackBadge}
           </Typography>
         </Box>
       </Stack>

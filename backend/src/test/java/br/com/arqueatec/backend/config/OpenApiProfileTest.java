@@ -76,6 +76,8 @@ class OpenApiProfileTestConfiguration {
 	}
 
 	@Bean EmailOutboxRepository emailOutboxRepository() { return mock(EmailOutboxRepository.class); }
+	@Bean br.com.arqueatec.backend.repository.ContatoExportacaoRepository contatoExportacaoRepository() { return mock(br.com.arqueatec.backend.repository.ContatoExportacaoRepository.class); }
+	@Bean org.springframework.transaction.PlatformTransactionManager transactionManager() { return mock(org.springframework.transaction.PlatformTransactionManager.class); }
 	@Bean SolicitacaoContatoRepository solicitacaoContatoRepository() { return mock(SolicitacaoContatoRepository.class); }
 	@Bean JavaMailSender javaMailSender() { return mock(JavaMailSender.class); }
 	@Bean br.com.arqueatec.backend.repository.AuditoriaRepository auditoriaRepository() { return mock(br.com.arqueatec.backend.repository.AuditoriaRepository.class); }

@@ -5,6 +5,10 @@ import ThermostatOutlinedIcon from "@mui/icons-material/ThermostatOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import { TECHNOLOGY_CONTENT } from "./technology-content";
+import { ScrollReveal } from "../../components/common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import type { TechnologyStepMessageId } from "../../i18n/messages";
+import { ax, tint } from "../../theme";
 
 const STEP_ICONS: Record<string, React.ReactElement> = {
   "etapa-1-aplicacao": <OpacityOutlinedIcon aria-hidden="true" sx={{ fontSize: 24 }} />,
@@ -25,6 +29,8 @@ const STEP_NUMBERS: Record<string, string> = {
  */
 export const HowItWorksSection: React.FC = () => {
   const { howItWorks } = TECHNOLOGY_CONTENT;
+  const { messages } = useI18n();
+  const content = messages.technology.localized;
 
   return (
     <Box
@@ -32,168 +38,153 @@ export const HowItWorksSection: React.FC = () => {
       aria-labelledby="how-it-works-heading"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: "#f8fafc", // Slate 50
+        bgcolor: ax.bgAlt, // Slate 50
         borderBottom: "1px solid",
         borderColor: "divider",
       }}
     >
       <Container maxWidth="lg">
-        {/* Cabeçalho da seção */}
-        <Stack spacing={2} sx={{ maxWidth: "760px", mb: { xs: 5, md: 8 } }}>
-          <Typography
-            variant="caption"
-            component="span"
-            sx={{
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "primary.main",
-            }}
-          >
-            Mecanismo Científico
-          </Typography>
+        {/* Cabeçalho da seção com ScrollReveal */}
+        <ScrollReveal variant="fadeUp">
+          <Stack spacing={2} sx={{ maxWidth: "760px", mb: { xs: 5, md: 8 } }}>
+            <Typography
+              variant="caption"
+              component="span"
+              sx={{
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                color: "primary.main",
+              }}
+            >
+              {messages.content["technology.howItWorksEyebrow"]}
+            </Typography>
 
-          <Typography
-            variant="h2"
-            id="how-it-works-heading"
-            sx={{
-              fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
-              fontWeight: 700,
-              color: "text.primary",
-              letterSpacing: "-0.01em",
-              lineHeight: 1.25,
-              textWrap: "balance",
-            }}
-          >
-            Como a Tecnologia NoFire Funciona
-          </Typography>
+            <Typography
+              variant="h2"
+              id="how-it-works-heading"
+              sx={{
+                fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
+                fontWeight: 700,
+                color: "text.primary",
+                letterSpacing: "-0.01em",
+                lineHeight: 1.25,
+                textWrap: "balance",
+              }}
+            >
+              {messages.content["technology.howItWorksTitle"]}
+            </Typography>
 
-          <Typography
-            variant="body1"
-            sx={{
-              fontSize: { xs: "1rem", sm: "1.125rem" },
-              color: "text.secondary",
-              lineHeight: 1.6,
-              textWrap: "pretty",
-            }}
-          >
-            A ação do NoFire se dá em etapas físico-químicas coordenadas, garantindo que
-            a matéria vegetal resista ao calor e interrompa o ciclo de sustentação das chamas.
-          </Typography>
-        </Stack>
+            <Typography
+              variant="body1"
+              sx={{
+                fontSize: { xs: "1rem", sm: "1.125rem" },
+                color: "text.secondary",
+                lineHeight: 1.6,
+                textWrap: "pretty",
+              }}
+            >
+              {content.howItWorksDescription}
+            </Typography>
+          </Stack>
+        </ScrollReveal>
 
-        {/* Lista ordenada de passos */}
+        {/* Lista ordenada de passos com ScrollReveal escalonado */}
         <Box component="ol" sx={{ p: 0, m: 0, listStyle: "none" }}>
           <Grid container spacing={{ xs: 3, md: 4 }}>
-            {howItWorks.map((step) => (
+            {howItWorks.map((step, index) => (
               <Grid size={{ xs: 12, md: 4 }} key={step.id} component="li">
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: { xs: 3.5, sm: 4 },
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    borderRadius: 3,
-                    bgcolor: "#ffffff",
-                    border: "1px solid",
-                    borderColor: "#e2e8f0",
-                    position: "relative",
-                    transition: "border-color 0.2s ease, box-shadow 0.2s ease",
-                    "&:hover": {
-                      borderColor: "primary.light",
-                      boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.05)",
-                    },
-                    "@media (prefers-reduced-motion: reduce)": {
-                      transition: "none",
-                    },
-                  }}
-                >
-                  {/* Topo do Card com número de sequência e ícone */}
-                  <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2.5 }}>
+                <ScrollReveal variant="fadeUp" delay={index * 0.15} sx={{ height: "100%" }}>
+                  <Paper
+                    elevation={0}
+                    sx={{
+                      p: { xs: 3.5, sm: 4 },
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      borderRadius: 3,
+                      bgcolor: ax.surface,
+                      border: "1px solid",
+                      borderColor: ax.border,
+                      position: "relative",
+                      transition: "border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease",
+                      "&:hover": {
+                        borderColor: "primary.light",
+                        boxShadow: `0 14px 30px -5px ${tint(ax.accentSolid, 12)}`,
+                        transform: "translateY(-4px)",
+                      },
+                      "@media (prefers-reduced-motion: reduce)": {
+                        transition: "none",
+                        "&:hover": { transform: "none" },
+                      },
+                    }}
+                  >
+                    {/* Topo do Card com número de sequência e ícone */}
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2.5 }}>
+                      <Typography
+                        variant="h4"
+                        component="span"
+                        sx={{
+                          fontSize: "1.75rem",
+                          fontWeight: 800,
+                          color: "primary.main",
+                          letterSpacing: "-0.03em",
+                          lineHeight: 1,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {STEP_NUMBERS[step.id] || "00"}
+                      </Typography>
+
+                      <Box
+                        sx={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 2,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          bgcolor: tint(ax.accentSolid, 8),
+                          color: "primary.main",
+                          transition: "transform 0.25s ease, background-color 0.25s ease",
+                          "&:hover": {
+                            transform: "scale(1.08)",
+                            bgcolor: tint(ax.accentSolid, 14),
+                          },
+                        }}
+                      >
+                        {STEP_ICONS[step.id] || <ArrowForwardRoundedIcon aria-hidden="true" />}
+                      </Box>
+                    </Stack>
+
                     <Typography
-                      variant="h4"
-                      component="span"
+                      variant="h3"
+                      component="h3"
                       sx={{
-                        fontSize: "1.75rem",
-                        fontWeight: 800,
-                        color: "primary.main",
-                        letterSpacing: "-0.03em",
-                        lineHeight: 1,
-                        fontVariantNumeric: "tabular-nums",
+                        fontSize: "1.2rem",
+                        fontWeight: 700,
+                        color: "text.primary",
+                        mb: 1.5,
+                        lineHeight: 1.3,
+                        textWrap: "balance",
                       }}
                     >
-                      {STEP_NUMBERS[step.id] || "00"}
+                      {content.steps[step.id as TechnologyStepMessageId].title}
                     </Typography>
 
-                    <Box
-                      sx={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 2,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        bgcolor: "rgba(25, 118, 210, 0.08)",
-                        color: "primary.main",
-                      }}
-                    >
-                      {STEP_ICONS[step.id] || <ArrowForwardRoundedIcon aria-hidden="true" />}
-                    </Box>
-                  </Stack>
-
-                  <Typography
-                    variant="h3"
-                    component="h3"
-                    sx={{
-                      fontSize: "1.2rem",
-                      fontWeight: 700,
-                      color: "text.primary",
-                      mb: 1.5,
-                      lineHeight: 1.3,
-                      textWrap: "balance",
-                    }}
-                  >
-                    {step.title}
-                  </Typography>
-
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: "text.secondary",
-                      lineHeight: 1.6,
-                      mb: 3,
-                      flexGrow: 1,
-                      textWrap: "pretty",
-                    }}
-                  >
-                    {step.description}
-                  </Typography>
-
-                  {/* Detalhe técnico da etapa */}
-                  <Box
-                    sx={{
-                      p: 2,
-                      borderRadius: 2,
-                      bgcolor: "#f1f5f9",
-                      border: "1px solid",
-                      borderColor: "#e2e8f0",
-                    }}
-                  >
                     <Typography
-                      variant="caption"
+                      variant="body2"
                       sx={{
-                        color: "#475569",
-                        lineHeight: 1.5,
-                        display: "block",
-                        fontWeight: 500,
+                        color: "text.secondary",
+                        lineHeight: 1.6,
+                        flexGrow: 1,
                         textWrap: "pretty",
                       }}
                     >
-                      {step.technicalDetail}
+                      {content.steps[step.id as TechnologyStepMessageId].description}
                     </Typography>
-                  </Box>
-                </Paper>
+                  </Paper>
+                </ScrollReveal>
               </Grid>
             ))}
           </Grid>

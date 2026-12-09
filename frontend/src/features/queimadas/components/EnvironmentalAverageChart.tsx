@@ -15,7 +15,9 @@ import TableViewRoundedIcon from "@mui/icons-material/TableViewRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import type { MediasAmbientais } from "../model/queimadas";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
-import { formatarNumero } from "../utils/formatters";
+import { AnimatedNumber } from "./AnimatedNumber";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export interface EnvironmentalAverageChartProps {
   readonly medias?: MediasAmbientais;
@@ -26,49 +28,50 @@ type MetricaChave = "risco" | "frp" | "chuva" | "estiagem";
 export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps> = ({
   medias,
 }) => {
+  const { t, qt } = useQueimadasI18n();
   const [selectedKey, setSelectedKey] = useState<MetricaChave>("risco");
   const [viewMode, setViewMode] = useState<"grafico" | "tabela">("grafico");
 
   const configMetricas = [
     {
       key: "risco" as const,
-      label: "Risco de Fogo",
-      sigla: "Risco",
+      label: qt("metricFireRiskLabel", "fires.localized.chartSummary"),
+      sigla: qt("metricFireRiskShort", "fires.localized.chartSummary"),
       metrica: medias?.riscoFogo,
-      unidade: "índice (0-1)",
+      unidade: qt("metricFireRiskUnit", "fires.localized.chartUnit"),
       max: 1.0,
-      cor: "#C2410C",
-      descricao: "Índice de risco meteorológico de ignição e propagação",
+      cor: ax.fireSolid,
+      descricao: qt("metricFireRiskDesc", "fires.localized.chartSummary"),
     },
     {
       key: "frp" as const,
-      label: "Potência Radiativa (FRP)",
+      label: qt("metricFrpLabel", "fires.localized.chartSummary"),
       sigla: "FRP",
       metrica: medias?.frp,
       unidade: "MW",
       max: 200,
-      cor: "#B91C1C",
-      descricao: "Energia térmica radiada instantânea por foco",
+      cor: ax.danger,
+      descricao: qt("metricFrpDesc", "fires.localized.chartSummary"),
     },
     {
       key: "chuva" as const,
-      label: "Precipitação Acumulada",
-      sigla: "Chuva",
+      label: qt("metricRainLabel", "fires.localized.chartSummary"),
+      sigla: qt("metricRainShort", "fires.localized.chartSummary"),
       metrica: medias?.precipitacao,
       unidade: "mm",
       max: 150,
-      cor: "#0369A1",
-      descricao: "Média pluviométrica nas estações do território",
+      cor: ax.accentSolid,
+      descricao: qt("metricRainDesc", "fires.localized.chartSummary"),
     },
     {
       key: "estiagem" as const,
-      label: "Dias Sem Chuva",
-      sigla: "Estiagem",
+      label: qt("metricDryLabel", "fires.localized.chartSummary"),
+      sigla: qt("metricDryShort", "fires.localized.chartSummary"),
       metrica: medias?.diasSemChuva,
-      unidade: "dias",
+      unidade: qt("metricDryUnit", "fires.localized.chartUnit"),
       max: 60,
-      cor: "#B45309",
-      descricao: "Período consecutivo estimado de estiagem",
+      cor: ax.fireSolid,
+      descricao: qt("metricDryDesc", "fires.localized.chartSummary"),
     },
   ];
 
@@ -80,7 +83,7 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
   return (
     <Box
       component="article"
-      aria-label="Métricas e Médias Ambientais Selecionáveis"
+      aria-label={t("fires.localized.chartMetricsAria")}
       sx={{
         ...queimadasStyles.card,
         display: "flex",
@@ -107,10 +110,10 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
               component="h3"
               sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}
             >
-              Parâmetros Ambientais de Amostragem
+              {qt("envSamplingTitle", "fires.localized.chartSummary")}
             </Typography>
             <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-              Médias observadas com quantidade de amostras válidas (AC-004)
+              {qt("envSamplingSubtitle", "fires.localized.chartSummary")}
             </Typography>
           </Box>
         </Box>
@@ -121,13 +124,13 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
           onClick={() => setViewMode((prev) => (prev === "grafico" ? "tabela" : "grafico"))}
           aria-label={
             viewMode === "grafico"
-              ? "Exibir métricas ambientais em tabela"
-              : "Exibir métricas ambientais em visualizador"
+              ? qt("envToggleTableAria", "fires.localized.chartToggleTable")
+              : qt("envToggleChartAria", "fires.localized.chartToggleChart")
           }
           sx={{
             minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
             color: QUEIMADAS_TOKENS.colors.accentAmber,
-            borderColor: "rgba(228, 71, 43, 0.30)",
+            borderColor: tint(ax.danger, 30),
             border: "1px solid",
             textTransform: "none",
             fontWeight: 600,
@@ -139,14 +142,14 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
             },
           }}
         >
-          {viewMode === "grafico" ? "Ver em Tabela" : "Ver Painel"}
+          {viewMode === "grafico" ? t("fires.localized.chartToggleTable") : qt("envViewPanel", "fires.localized.chartToggleChart")}
         </Button>
       </Box>
 
       {/* Seletor de métrica em botões acessíveis */}
       <ButtonGroup
         role="tablist"
-        aria-label="Selecionar métrica ambiental"
+        aria-label={t("fires.localized.chartMetricSelect")}
         variant="outlined"
         sx={{
           mb: 3,
@@ -172,7 +175,7 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
                 px: 2,
                 fontSize: "0.8125rem",
                 fontWeight: isSelected ? 700 : 500,
-                color: isSelected ? "#FFFFFF" : QUEIMADAS_TOKENS.colors.textSecondary,
+                color: isSelected ? ax.onAccent : QUEIMADAS_TOKENS.colors.textSecondary,
                 backgroundColor: isSelected ? c.cor : QUEIMADAS_TOKENS.colors.surfaceElevated,
                 borderColor: isSelected ? `${c.cor} !important` : undefined,
                 "&:hover": {
@@ -215,7 +218,7 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
             </Box>
             <Box sx={{ textAlign: "right" }}>
               <Typography variant="h4" sx={{ ...queimadasStyles.numericValue, color: atual.cor }}>
-                {isIndisponivel ? "indisponível" : formatarNumero(valor, 1)}
+                {isIndisponivel ? qt("unavailable", "fires.localized.chartNoData") : <AnimatedNumber value={valor} decimals={1} />}
               </Typography>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
                 {atual.unidade}
@@ -230,10 +233,11 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
             sx={{
               height: 10,
               borderRadius: 5,
-              backgroundColor: "rgba(13, 71, 105, 0.12)",
+              backgroundColor: tint(ax.accentSolid, 12),
               "& .MuiLinearProgress-bar": {
                 backgroundColor: atual.cor,
                 borderRadius: 5,
+                transition: "transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
               },
               mb: 2,
             }}
@@ -241,31 +245,31 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
 
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textMuted }}>
-              Amostras válidas na janela:{" "}
+              {qt("validSamplesInWindow", "fires.localized.chartSummary")}{" "}
               <Box component="span" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 600 }}>
-                {atual.metrica?.amostras ? formatarNumero(atual.metrica.amostras) : 0}
+                {atual.metrica?.amostras ? <AnimatedNumber value={atual.metrica.amostras} /> : 0}
               </Box>
             </Typography>
             {isIndisponivel && (
-              <Typography variant="caption" sx={{ color: "#92400E" }}>
-                {atual.metrica?.motivoIndisponibilidade ?? "Sem dados suficientes no período"}
+              <Typography variant="caption" sx={{ color: ax.fireText }}>
+                {atual.metrica?.motivoIndisponibilidade ?? t("fires.localized.chartNoData")}
               </Typography>
             )}
           </Box>
         </Box>
       ) : (
         <TableContainer sx={{ minHeight: 180 }}>
-          <Table size="small" aria-label="Tabela de resumo das médias ambientais">
+          <Table size="small" aria-label={t("fires.localized.chartSummary")}>
             <TableHead>
               <TableRow sx={{ borderBottom: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}` }}>
                 <TableCell sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 700 }}>
-                  Parâmetro
+                  {qt("envTableParamHeader", "fires.localized.chartSummary")}
                 </TableCell>
                 <TableCell align="right" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 700 }}>
-                  Média Observada
+                  {qt("envTableObservedHeader", "fires.localized.chartSummary")}
                 </TableCell>
                 <TableCell align="right" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 700 }}>
-                  Amostras
+                  {qt("envTableSamplesHeader", "fires.localized.chartSummary")}
                 </TableCell>
               </TableRow>
             </TableHead>
@@ -288,9 +292,11 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
                       color: item.cor,
                     }}
                   >
-                    {item.metrica?.valor !== null && item.metrica?.valor !== undefined
-                      ? formatarNumero(item.metrica.valor, 1)
-                      : "indisponível"}
+                    {item.metrica?.valor !== null && item.metrica?.valor !== undefined ? (
+                      <AnimatedNumber value={item.metrica.valor} decimals={1} />
+                    ) : (
+                      qt("unavailable", "fires.localized.chartNoData")
+                    )}
                   </TableCell>
                   <TableCell
                     align="right"
@@ -299,7 +305,7 @@ export const EnvironmentalAverageChart: React.FC<EnvironmentalAverageChartProps>
                       color: QUEIMADAS_TOKENS.colors.textSecondary,
                     }}
                   >
-                    {item.metrica?.amostras ? formatarNumero(item.metrica.amostras) : "0"}
+                    {item.metrica?.amostras ? <AnimatedNumber value={item.metrica.amostras} /> : "0"}
                   </TableCell>
                 </TableRow>
               ))}

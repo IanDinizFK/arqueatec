@@ -15,7 +15,9 @@ import TableViewRoundedIcon from "@mui/icons-material/TableViewRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import type { RankingMunicipioItem } from "../model/queimadas";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
-import { formatarNumero } from "../utils/formatters";
+import { AnimatedNumber } from "./AnimatedNumber";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export interface MunicipalityRankingProps {
   readonly ranking?: readonly RankingMunicipioItem[];
@@ -29,6 +31,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
   ranking = [],
   onSelectMunicipio,
 }) => {
+  const { t, qt, formatNumber } = useQueimadasI18n();
   const [viewMode, setViewMode] = useState<"barras" | "tabela">("barras");
   const [sortField, setSortField] = useState<SortField>("focos");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
@@ -71,7 +74,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
   }
 
   return (
-    <Box component="section" aria-label="Ranking de Municípios com Maior Incidência" sx={{ mb: 2 }}>
+    <Box component="section" aria-label={t("fires.localized.rankingAria")} sx={{ mb: 2 }}>
       <Box sx={{ ...queimadasStyles.card, p: { xs: 2, sm: 3 } }}>
         {/* Cabeçalho */}
         <Box
@@ -92,10 +95,10 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                 component="h3"
                 sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}
               >
-                Municípios com Maior Concentração de Focos
+                {t("fires.localized.rankingTitle")}
               </Typography>
               <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-                Classificação territorial na janela selecionada. Clique para filtrar o território (AC-003, AC-004)
+                {qt("rankingSubtitleDesc", "fires.localized.rankingDescription")}
               </Typography>
             </Box>
           </Box>
@@ -106,13 +109,13 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
             onClick={() => setViewMode((prev) => (prev === "barras" ? "tabela" : "barras"))}
             aria-label={
               viewMode === "barras"
-                ? "Exibir ranking em tabela completa ordenável"
-                : "Exibir ranking em barras de proporção"
+                ? qt("rankingToggleTableAria", "fires.localized.rankingToggleTable")
+                : qt("rankingToggleBarsAria", "fires.localized.rankingToggleChart")
             }
             sx={{
               minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
               color: QUEIMADAS_TOKENS.colors.accentAmber,
-              borderColor: "rgba(228, 71, 43, 0.30)",
+              borderColor: tint(ax.danger, 30),
               border: "1px solid",
               textTransform: "none",
               fontWeight: 600,
@@ -124,7 +127,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
               },
             }}
           >
-            {viewMode === "barras" ? "Ver Tabela Completa" : "Ver Top 10 em Barras"}
+            {viewMode === "barras" ? qt("rankingViewTableFull", "fires.localized.rankingToggleTable") : qt("rankingViewTop10Bars", "fires.localized.rankingToggleChart")}
           </Button>
         </Box>
 
@@ -142,7 +145,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                   component="button"
                   type="button"
                   onClick={() => onSelectMunicipio?.(item.id)}
-                  aria-label={`Filtrar município ${item.nome}, ${item.focos} focos de calor`}
+                  aria-label={qt("rankingItemAria", "fires.localized.rankingFilter", { name: item.nome, count: formatNumber(item.focos) })}
                   sx={{
                     display: "flex",
                     flexDirection: "column",
@@ -181,8 +184,8 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           fontWeight: 700,
                           backgroundColor: isTop3
                             ? QUEIMADAS_TOKENS.colors.accentAmber
-                            : "rgba(13, 71, 105, 0.10)",
-                          color: isTop3 ? "#FFFFFF" : QUEIMADAS_TOKENS.colors.textSecondary,
+                            : tint(ax.accentSolid, 10),
+                          color: isTop3 ? ax.onAccent : QUEIMADAS_TOKENS.colors.textSecondary,
                         }}
                       >
                         {index + 1}
@@ -204,7 +207,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           fontWeight: 700,
                         }}
                       >
-                        {formatarNumero(item.focos)} focos
+                        <AnimatedNumber value={item.focos} /> {qt("fireCountLabel", "fires.localized.mapStatusTerritory")}
                       </Typography>
                       <Typography
                         variant="caption"
@@ -213,7 +216,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           fontVariantNumeric: "tabular-nums",
                         }}
                       >
-                        ({formatarNumero(porcentagemTotal, 1)}%)
+                        (<AnimatedNumber value={porcentagemTotal} decimals={1} />%)
                       </Typography>
                     </Box>
                   </Box>
@@ -224,7 +227,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                       width: "100%",
                       height: 6,
                       borderRadius: 3,
-                      backgroundColor: "rgba(13, 71, 105, 0.10)",
+                      backgroundColor: tint(ax.accentSolid, 10),
                       overflow: "hidden",
                     }}
                   >
@@ -232,9 +235,12 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                       sx={{
                         width: `${porcentagemRelativa}%`,
                         height: "100%",
-                        backgroundColor: isTop3 ? QUEIMADAS_TOKENS.colors.accentAmber : "#F97316",
+                        backgroundColor: isTop3 ? QUEIMADAS_TOKENS.colors.accentAmber : ax.fireSolid,
                         borderRadius: 3,
-                        transition: "width 0.3s ease",
+                        transition: "width 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+                        "@media (prefers-reduced-motion: reduce)": {
+                          transition: "none",
+                        },
                       }}
                     />
                   </Box>
@@ -246,7 +252,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
           /* Modo 2: Tabela Completa Ordenável com aria-sort (AC-006) */
           <Box sx={{ width: "100%" }}>
             <TableContainer sx={{ maxHeight: 440 }}>
-              <Table size="small" aria-label="Ranking completo de municípios">
+              <Table size="small" aria-label={qt("rankingTableAria", "fires.localized.rankingAria")}>
                 <TableHead>
                   <TableRow sx={{ borderBottom: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}` }}>
                     <TableCell sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 700 }}>
@@ -265,7 +271,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           "& .MuiTableSortLabel-icon": { color: `${QUEIMADAS_TOKENS.colors.accentAmber} !important` },
                         }}
                       >
-                        Município
+                        {t("fires.localized.rankingMunicipality")}
                       </TableSortLabel>
                     </TableCell>
                     <TableCell
@@ -282,7 +288,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           "& .MuiTableSortLabel-icon": { color: `${QUEIMADAS_TOKENS.colors.accentAmber} !important` },
                         }}
                       >
-                        Total de Focos
+                        {t("fires.localized.rankingTotal")}
                       </TableSortLabel>
                     </TableCell>
                     <TableCell
@@ -299,7 +305,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           "& .MuiTableSortLabel-icon": { color: `${QUEIMADAS_TOKENS.colors.accentAmber} !important` },
                         }}
                       >
-                        Participação (%)
+                        {t("fires.localized.rankingPercentage")} (%)
                       </TableSortLabel>
                     </TableCell>
                   </TableRow>
@@ -324,7 +330,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                           <TableCell sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 600 }}>
                             <Button
                               onClick={() => onSelectMunicipio?.(item.id)}
-                              aria-label={`Filtrar pelo município ${item.nome}`}
+                              aria-label={t("fires.localized.rankingFilter", { name: item.nome })}
                               sx={{
                                 minHeight: QUEIMADAS_TOKENS.a11y.minTouchTarget,
                                 px: 0,
@@ -349,7 +355,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                               color: QUEIMADAS_TOKENS.colors.accentAmber,
                             }}
                           >
-                            {formatarNumero(item.focos)}
+                            <AnimatedNumber value={item.focos} />
                           </TableCell>
                           <TableCell
                             align="right"
@@ -358,7 +364,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                               color: QUEIMADAS_TOKENS.colors.textSecondary,
                             }}
                           >
-                            {formatarNumero(pct, 1)}%
+                            <AnimatedNumber value={pct} decimals={1} suffix="%" />
                           </TableCell>
                         </TableRow>
                       );
@@ -377,7 +383,7 @@ export const MunicipalityRanking: React.FC<MunicipalityRankingProps> = ({
                 setRowsPerPage(parseInt(e.target.value, 10));
                 setPage(0);
               }}
-              labelRowsPerPage="Linhas:"
+              labelRowsPerPage={qt("paginationRowsPerPage", "fires.localized.chartSummary")}
               sx={{
                 color: QUEIMADAS_TOKENS.colors.textSecondary,
                 "& .MuiTablePagination-selectIcon": { color: QUEIMADAS_TOKENS.colors.textSecondary },

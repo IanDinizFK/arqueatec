@@ -1,568 +1,88 @@
-import React, { useState } from "react";
-import {
-  Box,
-  Button,
-  Checkbox,
-  FormControl,
-  FormControlLabel,
-  FormGroup,
-  FormHelperText,
-  FormLabel,
-  Grid,
-  InputLabel,
-  MenuItem,
-  Paper,
-  Radio,
-  RadioGroup,
-  Select,
-  Stack,
-  TextField,
-  Typography,
-  Alert,
-  Snackbar,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-} from "@mui/material";
+import React, { useRef, useState } from "react";
+import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, Grid, InputLabel, MenuItem, Paper, Radio, RadioGroup, Select, Stack, TextField, Typography } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import { CONTACT_INFO } from "../../config/navigation";
-
+import { ApiClientError } from "../../lib/api";
+import { useI18n } from "../../i18n/useI18n";
+import { contactContent } from "./contact-localization";
+import { criarSolicitacaoContato, type ContatoRecebidoResponse, type CriarContatoRequest, type MotivoContato, type PerfilContato } from "./contact-api";
 import type { SelectChangeEvent } from "@mui/material/Select";
+import { ax } from "../../theme";
 
-export interface ContactFormData {
-  nome: string;
-  sobrenome: string;
-  localizacao: string;
-  email: string;
-  telefone: string;
-  solicitante: string;
-  motivo: string;
-  produtos: string[];
-  mensagem: string;
-  consentimento: boolean;
-}
+export interface ContactFormData { nome: string; sobrenome: string; localizacao: string; email: string; telefone: string; solicitante: PerfilContato; motivo: MotivoContato; produtos: string[]; mensagem: string; consentimento: boolean; }
+const INITIAL_FORM_STATE: ContactFormData = { nome: "", sobrenome: "", localizacao: "", email: "", telefone: "", solicitante: "PRODUTOR", motivo: "COMPRA", produtos: ["NoFire Nanobiogel"], mensagem: "", consentimento: false };
+const SOLICITANTE_IDS: readonly PerfilContato[] = ["PRODUTOR", "REVENDA_DISTRIBUIDOR", "COOPERATIVA_AGROINDUSTRIA", "PESQUISA_UNIVERSIDADE", "INVESTIDOR_PARCEIRO", "IMPRENSA_COMUNICACAO", "OUTRO"];
+const MOTIVO_IDS: readonly MotivoContato[] = ["COMPRA", "REVENDA", "DUVIDAS_PRODUTOS", "CANDIDATURA", "PESQUISA_ACADEMICA"];
+const SOLICITANTE_FALLBACKS = ["Produtor", "Revenda / Distribuidor", "Cooperativa / Agroindústria", "Pesquisa acadêmica / Universidade", "Investidor / Parceiro", "Imprensa / Comunicação", "Outro"] as const;
+const MOTIVO_FALLBACKS = ["Compra", "Revenda", "Dúvidas sobre produtos", "Candidatura", "Pesquisa acadêmica"] as const;
+const PRIVACY_NOTICE_VERSION = "contato-v1-2026-09-14";
 
-const INITIAL_FORM_STATE: ContactFormData = {
-  nome: "",
-  sobrenome: "",
-  localizacao: "",
-  email: "",
-  telefone: "",
-  solicitante: "Produtor",
-  motivo: "Compra",
-  produtos: ["NoFire Nanobiogel"],
-  mensagem: "",
-  consentimento: false,
-};
-
-const SOLICITANTE_OPTIONS = [
-  "Produtor",
-  "Revenda / Distribuidor",
-  "Cooperativa / Agroindústria",
-  "Pesquisa acadêmica / Universidade",
-  "Investidor / Parceiro",
-  "Imprensa / Comunicação",
-  "Outro",
-];
-
-const MOTIVO_OPTIONS = [
-  { id: "Compra", label: "Compra" },
-  { id: "Revenda", label: "Revenda" },
-  { id: "Duvidas", label: "Dúvidas sobre produtos" },
-  { id: "Candidatura", label: "Candidatura" },
-  { id: "Pesquisa", label: "Pesquisa acadêmica" },
-];
-
-const PRODUTO_OPTIONS = [
-  { id: "NoFire Nanobiogel", label: "NoFire Nanobiogel" },
-];
+function createIdempotencyKey(): string { return globalThis.crypto.randomUUID(); }
 
 export const ContactForm: React.FC = () => {
+  const { messages } = useI18n();
+  const labels = messages.contact.localized;
   const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM_STATE);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [website, setWebsite] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [receipt, setReceipt] = useState<ContatoRecebidoResponse | null>(null);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
-  const [copiedNotification, setCopiedNotification] = useState(false);
+  const pendingSubmission = useRef<{ fingerprint: string; key: string } | null>(null);
+  const optionLabel = (prefix: string, id: string, fallback: string) => contactContent(messages, `contact.option.${prefix}.${id}`, fallback);
 
   const validate = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.nome.trim()) {
-      newErrors.nome = "Por favor, informe seu nome.";
-    }
-
-    if (!formData.sobrenome.trim()) {
-      newErrors.sobrenome = "Por favor, informe seu sobrenome.";
-    }
-
-    if (!formData.email.trim()) {
-      newErrors.email = "Por favor, informe seu e-mail.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "Informe um endereço de e-mail válido.";
-    }
-
-    if (!formData.telefone.trim()) {
-      newErrors.telefone = "Por favor, informe seu telefone.";
-    }
-
-    if (!formData.solicitante) {
-      newErrors.solicitante = "Selecione o perfil do solicitante.";
-    }
-
-    if (!formData.consentimento) {
-      newErrors.consentimento = "É necessário confirmar o consentimento de uso dos dados para continuar.";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    const next: Record<string, string> = {};
+    if (!formData.nome.trim()) next.nome = labels.requiredName;
+    if (!formData.sobrenome.trim()) next.sobrenome = labels.requiredSurname;
+    if (!formData.email.trim()) next.email = labels.requiredEmail;
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) next.email = labels.invalidEmail;
+    if (!formData.telefone.trim()) next.telefone = labels.requiredPhone;
+    if (!formData.solicitante) next.solicitante = labels.requiredRequester;
+    if (!formData.consentimento) next.consentimento = labels.requiredConsent;
+    setErrors(next);
+    const firstInvalid = ["nome", "sobrenome", "email", "telefone", "solicitante", "consentimento"].find((field) => next[field]);
+    if (firstInvalid) globalThis.document.getElementById(firstInvalid)?.focus();
+    return Object.keys(next).length === 0;
   };
-
-  const handleTextChange = (field: keyof ContactFormData) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: "" }));
-    }
+  const setText = (field: keyof ContactFormData) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData((current) => ({ ...current, [field]: event.target.value })); setSubmitError(null); setErrors((current) => ({ ...current, [field]: "" }));
   };
-
-  const handleSelectChange = (e: SelectChangeEvent<string>) => {
-    setFormData((prev) => ({ ...prev, solicitante: e.target.value }));
-    if (errors.solicitante) {
-      setErrors((prev) => ({ ...prev, solicitante: "" }));
-    }
-  };
-
-  const handleMotivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData((prev) => ({ ...prev, motivo: e.target.value }));
-  };
-
-  const handleProdutoToggle = (produtoId: string) => () => {
-    setFormData((prev) => {
-      const exists = prev.produtos.includes(produtoId);
-      const updated = exists
-        ? prev.produtos.filter((p) => p !== produtoId)
-        : [...prev.produtos, produtoId];
-      return { ...prev, produtos: updated };
-    });
-  };
-
-  const handleConsentimentoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData((prev) => ({ ...prev, consentimento: e.target.checked }));
-    if (errors.consentimento) {
-      setErrors((prev) => ({ ...prev, consentimento: "" }));
-    }
-  };
-
-  const buildEmailBody = (): string => {
-    return [
-      `Nome Completo: ${formData.nome} ${formData.sobrenome}`,
-      `Localização/UF: ${formData.localizacao || "Não informada"}`,
-      `E-mail de Contato: ${formData.email}`,
-      `Telefone/WhatsApp: ${formData.telefone}`,
-      `Perfil do Solicitante: ${formData.solicitante}`,
-      `Motivo do Contato: ${formData.motivo}`,
-      `Produto(s) de Interesse: ${formData.produtos.join(", ") || "Nenhum selecionado"}`,
-      "",
-      "--- Mensagem / Detalhes ---",
-      formData.mensagem || "(Nenhuma mensagem adicional escrita)",
-      "",
-      "--- Consentimento LGPD ---",
-      "Consentimento de uso de dados expressamente aceito pelo usuário.",
-    ].join("\n");
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) {
-      return;
-    }
-
-    const subject = encodeURIComponent(`[Contato Arqueatec] ${formData.motivo} - ${formData.nome} ${formData.sobrenome}`);
-    const body = encodeURIComponent(buildEmailBody());
-    const mailtoUrl = `mailto:${CONTACT_INFO.email}?subject=${subject}&body=${body}`;
-
-    setSuccessDialogOpen(true);
-    window.location.href = mailtoUrl;
-  };
-
-  const handleCopyMessage = async () => {
-    const textToCopy = buildEmailBody();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault(); setSubmitError(null); if (!validate() || isSubmitting) return;
+    const payload: CriarContatoRequest = { nome: formData.nome.trim(), sobrenome: formData.sobrenome.trim(), localizacao: formData.localizacao.trim(), email: formData.email.trim(), telefone: formData.telefone.trim(), perfil: formData.solicitante, motivo: formData.motivo, produtos: formData.produtos, mensagem: formData.mensagem.trim(), consentimento: true, versaoAviso: PRIVACY_NOTICE_VERSION, website };
+    const fingerprint = JSON.stringify(payload);
+    if (pendingSubmission.current?.fingerprint !== fingerprint) pendingSubmission.current = { fingerprint, key: createIdempotencyKey() };
+    setIsSubmitting(true);
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(textToCopy);
-      }
-      setCopiedNotification(true);
-    } catch {
-      setCopiedNotification(true);
-    }
+      const response = await criarSolicitacaoContato(payload, pendingSubmission.current.key);
+      setReceipt(response); setSuccessDialogOpen(true); setFormData(INITIAL_FORM_STATE); setWebsite(""); setErrors({}); pendingSubmission.current = null;
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 429) setSubmitError(labels.rateLimitError);
+      else if (error instanceof ApiClientError && error.status === 409) { pendingSubmission.current = null; setSubmitError(labels.conflictError); }
+      else if (error instanceof ApiClientError && error.status >= 400 && error.status < 500) setSubmitError(labels.clientError);
+      else setSubmitError(labels.genericError);
+    } finally { setIsSubmitting(false); }
   };
+  const input = (id: keyof Pick<ContactFormData, "nome" | "sobrenome" | "localizacao" | "email" | "telefone" | "mensagem">, label: string, placeholder: string, type = "text") => <TextField fullWidth id={id} name={id} type={type} label={label} placeholder={placeholder} required={id === "nome" || id === "sobrenome" || id === "email" || id === "telefone"} value={formData[id]} onChange={setText(id)} error={Boolean(errors[id])} helperText={errors[id]} multiline={id === "mensagem"} rows={id === "mensagem" ? 4 : undefined} size="small" />;
 
-  return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 3, sm: 4, md: 5 },
-        bgcolor: "#ffffff",
-        borderRadius: 3,
-        border: "1px solid #e2e8f0",
-        boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.04)",
-      }}
-    >
-      <Box component="form" onSubmit={handleSubmit} noValidate>
-        <Stack spacing={3}>
-          {/* Cabeçalho do Formulário */}
-          <Box>
-            <Typography
-              component="h2"
-              variant="h4"
-              sx={{
-                fontWeight: 700,
-                color: "#0f172a",
-                letterSpacing: "-0.02em",
-                mb: 0.75,
-                fontSize: { xs: "1.5rem", sm: "1.75rem" },
-              }}
-            >
-              Formulário de contato
-            </Typography>
-            <Typography variant="body2" sx={{ color: "#64748b", lineHeight: 1.5 }}>
-              Preencha os campos abaixo para direcionar sua solicitação aos pesquisadores e especialistas técnicos da Arqueatec.
-            </Typography>
-          </Box>
-
-          {/* Nome e Sobrenome lado a lado */}
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <TextField
-                fullWidth
-                id="nome"
-                name="nome"
-                label="Nome"
-                required
-                placeholder="Nome"
-                value={formData.nome}
-                onChange={handleTextChange("nome")}
-                error={Boolean(errors.nome)}
-                helperText={errors.nome}
-                size="small"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <TextField
-                fullWidth
-                id="sobrenome"
-                name="sobrenome"
-                label="Sobrenome"
-                required
-                placeholder="Sobrenome"
-                value={formData.sobrenome}
-                onChange={handleTextChange("sobrenome")}
-                error={Boolean(errors.sobrenome)}
-                helperText={errors.sobrenome}
-                size="small"
-              />
-            </Grid>
-          </Grid>
-
-          {/* Localização/UF */}
-          <TextField
-            fullWidth
-            id="localizacao"
-            name="localizacao"
-            label="Localização/UF"
-            placeholder="Ex: Ribeirão Preto / SP ou Recife / PE"
-            value={formData.localizacao}
-            onChange={handleTextChange("localizacao")}
-            size="small"
-          />
-
-          {/* E-mail */}
-          <TextField
-            fullWidth
-            id="email"
-            name="email"
-            type="email"
-            label="E-mail"
-            required
-            placeholder="seuemail@empresa.com.br"
-            value={formData.email}
-            onChange={handleTextChange("email")}
-            error={Boolean(errors.email)}
-            helperText={errors.email}
-            size="small"
-          />
-
-          {/* Telefone */}
-          <TextField
-            fullWidth
-            id="telefone"
-            name="telefone"
-            type="tel"
-            label="Telefone"
-            required
-            placeholder="(00) 00000-0000"
-            value={formData.telefone}
-            onChange={handleTextChange("telefone")}
-            error={Boolean(errors.telefone)}
-            helperText={errors.telefone}
-            size="small"
-          />
-
-          {/* Solicitante */}
-          <FormControl fullWidth size="small" error={Boolean(errors.solicitante)} required>
-            <InputLabel id="solicitante-label">Solicitante</InputLabel>
-            <Select
-              labelId="solicitante-label"
-              id="solicitante"
-              label="Solicitante"
-              value={formData.solicitante}
-              onChange={handleSelectChange}
-            >
-              {SOLICITANTE_OPTIONS.map((opt) => (
-                <MenuItem key={opt} value={opt}>
-                  {opt}
-                </MenuItem>
-              ))}
-            </Select>
-            {errors.solicitante && <FormHelperText>{errors.solicitante}</FormHelperText>}
-          </FormControl>
-
-          {/* Motivo do contato */}
-          <FormControl component="fieldset">
-            <FormLabel
-              component="legend"
-              sx={{
-                fontWeight: 600,
-                color: "#1e293b",
-                fontSize: "0.875rem",
-                mb: 0.5,
-              }}
-            >
-              Motivo do contato
-            </FormLabel>
-            <RadioGroup
-              aria-label="motivo do contato"
-              name="motivo"
-              value={formData.motivo}
-              onChange={handleMotivoChange}
-            >
-              {MOTIVO_OPTIONS.map((m) => (
-                <FormControlLabel
-                  key={m.id}
-                  value={m.id}
-                  control={<Radio size="small" sx={{ color: "#94a3b8", "&.Mui-checked": { color: "#1976d2" } }} />}
-                  label={<Typography variant="body2" sx={{ color: "#334155", fontSize: "0.875rem" }}>{m.label}</Typography>}
-                  sx={{ my: -0.25 }}
-                />
-              ))}
-            </RadioGroup>
-            <FormHelperText sx={{ color: "#64748b", mt: 0.75, fontSize: "0.775rem", lineHeight: 1.4 }}>
-              A marcação neste campo, nos auxiliará a direcionar melhor sua solicitação, e com isso agilizar o seu atendimento.
-            </FormHelperText>
-          </FormControl>
-
-          {/* Produto */}
-          <FormControl component="fieldset">
-            <FormLabel
-              component="legend"
-              sx={{
-                fontWeight: 600,
-                color: "#1e293b",
-                fontSize: "0.875rem",
-                mb: 0.5,
-              }}
-            >
-              Produto
-            </FormLabel>
-            <FormGroup>
-              {PRODUTO_OPTIONS.map((p) => (
-                <FormControlLabel
-                  key={p.id}
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={formData.produtos.includes(p.id)}
-                      onChange={handleProdutoToggle(p.id)}
-                      sx={{ color: "#94a3b8", "&.Mui-checked": { color: "#1976d2" } }}
-                    />
-                  }
-                  label={<Typography variant="body2" sx={{ color: "#334155", fontSize: "0.875rem" }}>{p.label}</Typography>}
-                  sx={{ my: -0.25 }}
-                />
-              ))}
-            </FormGroup>
-          </FormControl>
-
-          {/* Mensagem */}
-          <TextField
-            fullWidth
-            id="mensagem"
-            name="mensagem"
-            label="Mensagem"
-            multiline
-            rows={4}
-            placeholder="Descreva detalhes da sua fazenda, cultura, extensão em hectares ou dúvidas específicas..."
-            value={formData.mensagem}
-            onChange={handleTextChange("mensagem")}
-            size="small"
-          />
-
-          {/* Consentimento de uso de dados */}
-          <FormControl component="fieldset" error={Boolean(errors.consentimento)} required>
-            <FormLabel
-              component="legend"
-              required
-              sx={{
-                fontWeight: 600,
-                color: "#1e293b",
-                fontSize: "0.875rem",
-                mb: 0.75,
-              }}
-            >
-              Consentimento de uso de dados
-            </FormLabel>
-
-            <FormControlLabel
-              control={
-                <Checkbox
-                  id="consentimento"
-                  size="small"
-                  checked={formData.consentimento}
-                  onChange={handleConsentimentoChange}
-                  sx={{ color: errors.consentimento ? "#dc2626" : "#94a3b8", "&.Mui-checked": { color: "#1976d2" } }}
-                />
-              }
-              label={
-                <Typography variant="body2" sx={{ color: "#334155", fontWeight: 500, fontSize: "0.875rem" }}>
-                  Eu dou meu consentimento
-                </Typography>
-              }
-            />
-            {errors.consentimento && (
-              <FormHelperText error sx={{ mb: 1 }}>
-                {errors.consentimento}
-              </FormHelperText>
-            )}
-
-            {/* Termo scrollável com especificações LGPD */}
-            <Box
-              tabIndex={0}
-              role="region"
-              aria-label="Termo de consentimento e política de privacidade LGPD"
-              sx={{
-                maxHeight: 90,
-                overflowY: "auto",
-                p: 1.5,
-                bgcolor: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: 1.5,
-                fontSize: "0.75rem",
-                color: "#334155",
-                lineHeight: 1.55,
-                "&:focus-visible": {
-                  outline: "2px solid #1976d2",
-                  outlineOffset: 1,
-                },
-              }}
-            >
-              Autorizo o uso dos meus dados fornecidos nesse formulário pela Arqueatec Nanotecnologia Agro S.A. para envio de comunicações técnicas, institucionais e de relacionamento sobre o NoFire e serviços. Estou ciente de que meus dados pessoais (como nome, localização, e-mail e telefone) serão processados com confidencialidade e segurança, conforme a Lei Geral de Proteção de Dados Pessoais (LGPD - Lei nº 13.709/2018), sem compartilhamento com terceiros nem retenção desnecessária.
-            </Box>
-          </FormControl>
-
-          {/* Botão Enviar */}
-          <Box sx={{ pt: 1 }}>
-            <Button
-              type="submit"
-              variant="contained"
-              size="large"
-              endIcon={<SendIcon sx={{ fontSize: "1.1rem !important" }} />}
-              sx={{
-                bgcolor: "#1976d2",
-                color: "#ffffff",
-                px: 4,
-                py: 1.25,
-                minHeight: 48,
-                fontWeight: 600,
-                fontSize: "0.95rem",
-                borderRadius: 1.5,
-                textTransform: "none",
-                boxShadow: "0 2px 8px rgba(25, 118, 210, 0.25)",
-                "&:hover": {
-                  bgcolor: "#1565c0",
-                  boxShadow: "0 4px 12px rgba(25, 118, 210, 0.35)",
-                },
-                "&:focus-visible": {
-                  outline: "2px solid #1976d2",
-                  outlineOffset: 2,
-                },
-              }}
-            >
-              Enviar
-            </Button>
-          </Box>
-        </Stack>
-      </Box>
-
-      {/* Modal de Confirmação e Encaminhamento */}
-      <Dialog
-        open={successDialogOpen}
-        onClose={() => setSuccessDialogOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        aria-labelledby="contact-success-title"
-      >
-        <DialogTitle id="contact-success-title" sx={{ fontWeight: 700, color: "#0f172a", pb: 1 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <CheckCircleOutlineIcon sx={{ color: "#16a34a", fontSize: "1.75rem" }} />
-            <span>Solicitação Estruturada com Sucesso!</span>
-          </Stack>
-        </DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <Typography variant="body2" sx={{ color: "#334155", lineHeight: 1.6 }}>
-              Seus dados foram organizados e o cliente de e-mail foi acionado para envio seguro a{" "}
-              <strong>{CONTACT_INFO.email}</strong>.
-            </Typography>
-            <Alert severity="info" sx={{ bgcolor: "#eff6ff", color: "#1e40af", border: "1px solid #bfdbfe" }}>
-              Nenhum dado é retido em servidores intermediários. Se seu programa de e-mail não abriu automaticamente, clique no botão abaixo para copiar a mensagem e colar no seu e-mail ou WhatsApp.
-            </Alert>
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <Button
-            variant="outlined"
-            startIcon={<ContentCopyIcon />}
-            onClick={handleCopyMessage}
-            sx={{ textTransform: "none", fontWeight: 600, minHeight: 44 }}
-          >
-            Copiar mensagem formatada
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => setSuccessDialogOpen(false)}
-            sx={{ textTransform: "none", fontWeight: 600, bgcolor: "#1976d2", minHeight: 44 }}
-          >
-            Concluir
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Feedback de cópia */}
-      <Snackbar
-        open={copiedNotification}
-        autoHideDuration={3000}
-        onClose={() => setCopiedNotification(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert onClose={() => setCopiedNotification(false)} severity="success" sx={{ width: "100%" }}>
-          Mensagem copiada para a área de transferência!
-        </Alert>
-      </Snackbar>
-    </Paper>
-  );
+  return <Paper elevation={0} sx={{ p: { xs: 3, sm: 4, md: 5 }, bgcolor: ax.surface, borderRadius: 3, border: `1px solid ${ax.border}` }}><Box component="form" onSubmit={handleSubmit} noValidate><Stack spacing={3}>
+    <Box aria-hidden="true" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" }}><label htmlFor="website">{labels.honeypotLabel}</label><input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></Box>
+    <Box><Typography component="h2" variant="h4" sx={{ fontWeight: 700, color: ax.text }}>{messages.contact.formTitle}</Typography><Typography variant="body2" sx={{ color: ax.textSubtle }}>{contactContent(messages, "contact.formDescription", "Preencha os campos abaixo para registrar sua solicitação. A equipe autorizada poderá consultá-la posteriormente.")}</Typography></Box>
+    {submitError && <Alert id="contact-submit-error" severity="error" role="alert">{submitError}</Alert>}
+    <Grid container spacing={2}><Grid size={{ xs: 12, sm: 6 }}>{input("nome", labels.fieldName, labels.placeholderName)}</Grid><Grid size={{ xs: 12, sm: 6 }}>{input("sobrenome", labels.fieldSurname, labels.placeholderSurname)}</Grid></Grid>
+    {input("localizacao", labels.fieldLocation, labels.placeholderLocation)}
+    {input("email", labels.fieldEmail, labels.placeholderEmail, "email")}
+    {input("telefone", labels.fieldPhone, labels.placeholderPhone, "tel")}
+    <FormControl fullWidth size="small" error={Boolean(errors.solicitante)} required><InputLabel id="solicitante-label">{labels.fieldRequester}</InputLabel><Select labelId="solicitante-label" id="solicitante" label={labels.fieldRequester} value={formData.solicitante} onChange={(event: SelectChangeEvent<string>) => { setFormData((current) => ({ ...current, solicitante: event.target.value as PerfilContato })); setErrors((current) => ({ ...current, solicitante: "" })); }}>{SOLICITANTE_IDS.map((id, index) => <MenuItem key={id} value={id}>{optionLabel("requester", id, SOLICITANTE_FALLBACKS[index] ?? id)}</MenuItem>)}</Select>{errors.solicitante && <FormHelperText>{errors.solicitante}</FormHelperText>}</FormControl>
+    <FormControl component="fieldset"><FormLabel component="legend">{labels.fieldReason}</FormLabel><RadioGroup aria-label={labels.fieldReason} name="motivo" value={formData.motivo} onChange={(event) => setFormData((current) => ({ ...current, motivo: event.target.value as MotivoContato }))}>{MOTIVO_IDS.map((id, index) => <FormControlLabel key={id} value={id} control={<Radio size="small" />} label={optionLabel("reason", id, MOTIVO_FALLBACKS[index] ?? id)} />)}</RadioGroup><FormHelperText>{contactContent(messages, "contact.reasonHelp", "A seleção ajuda a direcionar sua solicitação e agilizar o atendimento.")}</FormHelperText></FormControl>
+    <FormControl component="fieldset"><FormLabel component="legend">{labels.fieldProduct}</FormLabel><FormGroup><FormControlLabel control={<Checkbox size="small" checked={formData.produtos.includes("NoFire Nanobiogel")} onChange={(event) => setFormData((current) => ({ ...current, produtos: event.target.checked ? ["NoFire Nanobiogel"] : [] }))} />} label="NoFire Nanobiogel" /></FormGroup></FormControl>
+    {input("mensagem", labels.fieldMessage, labels.placeholderMessage)}
+    <FormControl component="fieldset" error={Boolean(errors.consentimento)} required><FormLabel component="legend">{labels.fieldConsent}</FormLabel><FormControlLabel control={<Checkbox id="consentimento" size="small" checked={formData.consentimento} onChange={(event) => { setFormData((current) => ({ ...current, consentimento: event.target.checked })); setErrors((current) => ({ ...current, consentimento: "" })); }} />} label={contactContent(messages, "contact.consent.agree", "Eu dou meu consentimento")} />{errors.consentimento && <FormHelperText error>{errors.consentimento}</FormHelperText>}<Box tabIndex={0} role="region" aria-label={contactContent(messages, "contact.consentAria", "Termo de consentimento e política de privacidade LGPD")} sx={{ maxHeight: 90, overflowY: "auto", p: 1.5, bgcolor: ax.bgAlt, border: `1px solid ${ax.border}`, borderRadius: 1.5, fontSize: "0.75rem", color: ax.textMuted }}>{contactContent(messages, "contact.consentText", "Autorizo a Arqueatec Nanotecnologia Agro S.A. a armazenar e tratar os dados deste formulário para responder à minha solicitação. O registro poderá ser consultado pela equipe autorizada e será mantido por até 180 dias, conforme a Lei Geral de Proteção de Dados Pessoais (LGPD - Lei nº 13.709/2018).")}</Box></FormControl>
+    <Button type="submit" disabled={isSubmitting} aria-describedby={submitError ? "contact-submit-error" : undefined} variant="contained" size="large" endIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : <SendIcon />} sx={{ minHeight: 48, textTransform: "none" }}>{isSubmitting ? contactContent(messages, "contact.form.submitting", "Registrando...") : contactContent(messages, "contact.form.submit", "Registrar solicitação")}</Button>
+  </Stack></Box>
+  <Dialog open={successDialogOpen} onClose={() => setSuccessDialogOpen(false)} maxWidth="sm" fullWidth aria-labelledby="contact-success-title"><DialogTitle id="contact-success-title"><Stack direction="row" spacing={1.5} alignItems="center"><CheckCircleOutlineIcon sx={{ color: ax.limeText }} /><span>{labels.successTitle}</span></Stack></DialogTitle><DialogContent><Stack spacing={2}><Typography variant="body2">{labels.successDescription}</Typography>{receipt && <Alert severity="success">{labels.successProtocol.replace("{protocol}", receipt.protocolo)} {labels.successStatus}</Alert>}<Typography variant="body2">{contactContent(messages, "contact.success.emailNotice", "Guarde o protocolo para referência. Nesta etapa, o formulário não envia confirmação automática por e-mail.")}</Typography></Stack></DialogContent><DialogActions><Button variant="contained" onClick={() => setSuccessDialogOpen(false)} sx={{ textTransform: "none" }}>{contactContent(messages, "contact.successClose", "Concluir")}</Button></DialogActions></Dialog></Paper>;
 };
 
 export default ContactForm;

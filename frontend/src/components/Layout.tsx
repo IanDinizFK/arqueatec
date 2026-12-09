@@ -3,19 +3,22 @@ import type { ReactNode } from "react";
 import { Box, Toolbar } from "@mui/material";
 import Header from "./Header";
 import Footer from "./Footer";
+import { useI18n } from "../i18n/useI18n";
+import { ax } from "../theme";
 
 interface LayoutProps {
   children: ReactNode;
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
+  const { t } = useI18n();
   return (
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
         minHeight: "100vh",
-        backgroundColor: "#f8f9fa",
+        backgroundColor: ax.bgAlt,
         position: "relative",
       }}
     >
@@ -30,20 +33,20 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           zIndex: 9999,
           px: 2,
           py: 1.5,
-          bgcolor: "primary.main",
-          color: "#ffffff",
+          bgcolor: ax.accentSolid,
+          color: ax.onAccent,
           borderRadius: 1,
           fontWeight: 700,
           textDecoration: "none",
           fontSize: "0.875rem",
           "&:focus, &:focus-visible": {
             left: 16,
-            outline: "3px solid #000000",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+            outline: `3px solid ${ax.text}`,
+            boxShadow: `0 4px 12px ${ax.shadow}`,
           },
         }}
       >
-        Pular para o conteúdo principal
+        {t("common.skipToContent")}
       </Box>
 
       <Header />

@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -163,5 +164,19 @@ class ConsultaPainelQueimadasServiceTest {
 		assertThat(response.itens().get(0).id()).isEqualTo("25");
 		assertThat(response.itens().get(0).nome()).isEqualTo("Paraíba");
 		assertThat(response.itens().get(0).focos()).isEqualTo(100L);
+	}
+
+	@Test
+	void deveUsarDatasPersonalizadasNosAgregadosTerritoriais() {
+		when(retratoRepository.buscarPorFonteCodigoComLote("INPE")).thenReturn(Optional.of(retrato));
+		LocalDate inicio = LocalDate.of(2026, 8, 1);
+		LocalDate fim = LocalDate.of(2026, 8, 31);
+		when(agregadoRepository.consolidarEstadosNaJanela(inicio, fim)).thenReturn(List.of());
+
+		TerritoriosQueimadasResponse response = service.consultarAgregadosEstados(30, inicio, fim);
+
+		assertThat(response.janela().inicio()).isEqualTo(inicio);
+		assertThat(response.janela().fim()).isEqualTo(fim);
+		verify(agregadoRepository).consolidarEstadosNaJanela(inicio, fim);
 	}
 }

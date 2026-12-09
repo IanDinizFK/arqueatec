@@ -14,6 +14,7 @@ export interface UseQueimadasFiltersResult {
   readonly territorioId?: string;
   readonly isDefaultFilters: boolean;
   readonly setJanelaDias: (janela: JanelaDias) => void;
+  readonly setPeriodoPersonalizado: (dataInicio: string, dataFim: string) => void;
   readonly setEstadoId: (estadoId?: string) => void;
   readonly setMunicipioId: (municipioId?: string) => void;
   readonly selecionarMunicipio: (municipioId: string, estadoId?: string) => void;
@@ -32,6 +33,19 @@ function normalizarJanelaDias(raw: string | null): JanelaDias {
     return num as JanelaDias;
   }
   return JANELA_PADRAO_DIAS;
+}
+
+function normalizarPeriodoPersonalizado(
+  rawInicio: string | null,
+  rawFim: string | null
+): { dataInicio?: string; dataFim?: string } {
+  const formatoIso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!rawInicio || !rawFim || !formatoIso.test(rawInicio) || !formatoIso.test(rawFim)) return {};
+  const inicio = Date.parse(`${rawInicio}T00:00:00Z`);
+  const fim = Date.parse(`${rawFim}T00:00:00Z`);
+  const dias = Math.floor((fim - inicio) / 86_400_000) + 1;
+  if (!Number.isFinite(inicio) || !Number.isFinite(fim) || dias < 1 || dias > 365) return {};
+  return { dataInicio: rawInicio, dataFim: rawFim };
 }
 
 /**
@@ -69,12 +83,17 @@ export function useQueimadasFilters(): UseQueimadasFiltersResult {
     const rawJanela = searchParams.get("janelaDias");
     const rawEstado = searchParams.get("estadoId");
     const rawMunicipio = searchParams.get("municipioId");
+    const rawDataInicio = searchParams.get("dataInicio");
+    const rawDataFim = searchParams.get("dataFim");
 
     const janelaDias = normalizarJanelaDias(rawJanela);
     const { estadoId, municipioId } = normalizarTerritorios(rawEstado, rawMunicipio);
+    const { dataInicio, dataFim } = normalizarPeriodoPersonalizado(rawDataInicio, rawDataFim);
 
     const currentFilters: QueimadasFiltersState = {
       janelaDias,
+      dataInicio,
+      dataFim,
       estadoId,
       municipioId,
     };
@@ -91,7 +110,8 @@ export function useQueimadasFilters(): UseQueimadasFiltersResult {
     }
 
     const isDefault =
-      janelaDias === JANELA_PADRAO_DIAS && estadoId === undefined && municipioId === undefined;
+      janelaDias === JANELA_PADRAO_DIAS && dataInicio === undefined && dataFim === undefined &&
+      estadoId === undefined && municipioId === undefined;
 
     return {
       filters: currentFilters,
@@ -150,10 +170,29 @@ export function useQueimadasFilters(): UseQueimadasFiltersResult {
 
   const setJanelaDias = useCallback(
     (janela: JanelaDias) => {
-      aplicarFiltros({ janelaDias: janela }, false);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (janela === JANELA_PADRAO_DIAS) next.delete("janelaDias");
+        else next.set("janelaDias", String(janela));
+        next.delete("dataInicio");
+        next.delete("dataFim");
+        return next;
+      });
     },
-    [aplicarFiltros]
+    [setSearchParams]
   );
+
+  const setPeriodoPersonalizado = useCallback((dataInicio: string, dataFim: string) => {
+    const periodo = normalizarPeriodoPersonalizado(dataInicio, dataFim);
+    if (!periodo.dataInicio || !periodo.dataFim) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("dataInicio", periodo.dataInicio!);
+      next.set("dataFim", periodo.dataFim!);
+      next.delete("janelaDias");
+      return next;
+    });
+  }, [setSearchParams]);
 
   const setEstadoId = useCallback(
     (estadoId?: string) => {
@@ -193,6 +232,8 @@ export function useQueimadasFilters(): UseQueimadasFiltersResult {
         next.delete("janelaDias");
         next.delete("estadoId");
         next.delete("municipioId");
+        next.delete("dataInicio");
+        next.delete("dataFim");
         return next;
       },
       { replace: false }
@@ -205,6 +246,7 @@ export function useQueimadasFilters(): UseQueimadasFiltersResult {
     territorioId,
     isDefaultFilters,
     setJanelaDias,
+    setPeriodoPersonalizado,
     setEstadoId,
     setMunicipioId,
     selecionarMunicipio,

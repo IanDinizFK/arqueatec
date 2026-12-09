@@ -5,6 +5,7 @@ import br.com.arqueatec.backend.domain.noticia.Noticia;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.EntityGraph.EntityGraphType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,7 +21,7 @@ public interface NoticiaRepository extends JpaRepository<Noticia, Long> {
 	 * Lista notícias que podem ser exibidas agora. O filtro de estado, exclusão
 	 * lógica e data futura permanece na consulta para impedir vazamento acidental.
 	 */
-	@EntityGraph(attributePaths = "imagem")
+	@EntityGraph(attributePaths = { "imagem", "imagensConteudo.imagem" }, type = EntityGraphType.LOAD)
 	@Query("""
 			select noticia
 			from Noticia noticia
@@ -38,7 +39,7 @@ public interface NoticiaRepository extends JpaRepository<Noticia, Long> {
 			@Param("tag") String tag, Pageable pageable);
 
 	/** Busca o detalhe público por slug aplicando as mesmas regras da listagem. */
-	@EntityGraph(attributePaths = "imagem")
+	@EntityGraph(attributePaths = { "imagem", "imagensConteudo.imagem" }, type = EntityGraphType.LOAD)
 	@Query("""
 			select noticia
 			from Noticia noticia
@@ -51,7 +52,7 @@ public interface NoticiaRepository extends JpaRepository<Noticia, Long> {
 	Optional<Noticia> buscarPublicaPorSlug(@Param("slug") String slug, @Param("agora") Instant agora);
 
 	/** Busca o detalhe público por UUID sem expor rascunhos, arquivados ou futuros. */
-	@EntityGraph(attributePaths = "imagem")
+	@EntityGraph(attributePaths = { "imagem", "imagensConteudo.imagem" }, type = EntityGraphType.LOAD)
 	@Query("""
 			select noticia
 			from Noticia noticia
@@ -64,7 +65,7 @@ public interface NoticiaRepository extends JpaRepository<Noticia, Long> {
 	Optional<Noticia> buscarPublicaPorPublicId(@Param("publicId") UUID publicId, @Param("agora") Instant agora);
 
 	/** Lista o backoffice com filtros editoriais e opção explícita de incluir excluídas. */
-	@EntityGraph(attributePaths = "imagem")
+	@EntityGraph(attributePaths = { "imagem", "imagensConteudo.imagem" }, type = EntityGraphType.LOAD)
 	@Query("""
 			select noticia
 			from Noticia noticia
@@ -87,11 +88,11 @@ public interface NoticiaRepository extends JpaRepository<Noticia, Long> {
 	}
 
 	/** Busca uma notícia administrativa por UUID, inclusive quando removida. */
-	@EntityGraph(attributePaths = "imagem")
+	@EntityGraph(attributePaths = { "imagem", "imagensConteudo.imagem" }, type = EntityGraphType.LOAD)
 	Optional<Noticia> findByPublicId(UUID publicId);
 
 	/** Busca uma notícia administrativa ativa por UUID. */
-	@EntityGraph(attributePaths = "imagem")
+	@EntityGraph(attributePaths = { "imagem", "imagensConteudo.imagem" }, type = EntityGraphType.LOAD)
 	Optional<Noticia> findByPublicIdAndExcluidoEmIsNull(UUID publicId);
 
 	Optional<Noticia> findBySlugAndExcluidoEmIsNull(String slug);
@@ -114,8 +115,11 @@ public interface NoticiaRepository extends JpaRepository<Noticia, Long> {
 	@Query("""
 			select case when count(noticia) > 0 then true else false end
 			from Noticia noticia
-			where noticia.imagem.id = :imagemId
-			  and noticia.excluidoEm is null
+			left join noticia.imagem capa
+			where noticia.excluidoEm is null
+			  and (capa.id = :imagemId
+			       or exists (select 1 from NoticiaImagemConteudo vinculo
+			                  where vinculo.noticia = noticia and vinculo.imagem.id = :imagemId))
 			""")
 	boolean existeVinculoAtivoPorImagem(@Param("imagemId") Long imagemId);
 

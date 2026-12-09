@@ -7,6 +7,7 @@ export interface TeamMember {
   readonly image: string;
   readonly alt: string;
   readonly socialUrl?: string;
+  readonly secondaryUrl?: string;
   readonly publicationApproved: true;
   readonly objectPosition?: string;
 }
@@ -53,6 +54,19 @@ export const APPROVED_TEAM_MEMBERS: readonly TeamMember[] = [
     objectPosition: "top center",
   },
   {
+    id: "severino-alves",
+    name: "Prof. Dr. Severino Alves Júnior",
+    role: "Cofundador & Conselheiro Científico",
+    credentials: "Pesquisador 1A do CNPq • Doutor em Química (UFPE) • Membro Titular da ABC",
+    bio: "Professor Associado do Departamento de Química Fundamental da UFPE, Pesquisador 1A do CNPq e Membro Titular da Academia Brasileira de Ciências e da APC. Com pós-doutorados na França e em Portugal, 41 patentes e mais de 280 artigos científicos, atua como cofundador e conselheiro científico da Arqueatec, liderando pesquisas em hidrogéis bioinspirados que originaram o NoFire — tecnologia laureada com o Prêmio Nacional FORTEC de Inovação 2026.",
+    image: "/assets/team/severino-alves.jpg",
+    alt: "Retrato profissional do Prof. Dr. Severino Alves Júnior no laboratório, Cofundador e Conselheiro Científico da Arqueatec",
+    socialUrl: "http://lattes.cnpq.br/9563158536061549",
+    secondaryUrl: "https://orcid.org/0000-0002-8092-4224",
+    publicationApproved: true,
+    objectPosition: "28% 20%",
+  },
+  {
     id: "fernando-montenegro",
     name: "Fernando Montenegro",
     role: "Diretor Comercial",
@@ -67,11 +81,11 @@ export const APPROVED_TEAM_MEMBERS: readonly TeamMember[] = [
   {
     id: "ilaria-martina",
     name: "Dra. Ilária Martina",
-    role: "Diretora de Pesquisa & Desenvolvimento",
+    role: "Gestão de Projetos Internacionais & P&D",
     credentials: "Doutora em Química",
-    bio: "Doutora em Química, lidera as frentes de Pesquisa e Desenvolvimento da Arqueatec, coordenando a síntese de novos materiais e a validação laboratorial da tecnologia NoFire.",
+    bio: "Ilária Martina lidera a Gestão de Projetos Internacionais e de Pesquisa e Desenvolvimento da Arqueatec. Coordena a participação da empresa no Frontier Tech Hub (FTH), programa internacional de aceleração ligado ao Foreign, Commonwealth & Development Office (FCDO), além da área de P&D responsável pela evolução do NoFire.",
     image: "/assets/team/ilaria-martina.jpg",
-    alt: "Retrato profissional de Dra. Ilária Martina, Diretora de Pesquisa & Desenvolvimento da Arqueatec",
+    alt: "Retrato profissional de Dra. Ilária Martina, responsável pela Gestão de Projetos Internacionais e P&D da Arqueatec",
     socialUrl: "http://lattes.cnpq.br/9789807777112287",
     publicationApproved: true,
     objectPosition: "top center",

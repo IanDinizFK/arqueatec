@@ -1,10 +1,13 @@
 import React from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Container, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Button, Container, Paper, Stack, Typography } from "@mui/material";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import ContactPhoneOutlinedIcon from "@mui/icons-material/ContactPhoneOutlined";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import { ScrollReveal } from "../../components/common/ScrollReveal";
+import { useI18n } from "../../i18n/useI18n";
+import { ax, tint } from "../../theme";
 
 /**
  * AboutCtas
@@ -12,29 +15,36 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
  * Atende a AC-006: oferece destinos válidos sem duplicação ou dispersão de escopo.
  */
 export const AboutCtas: React.FC = () => {
+  const { messages } = useI18n();
   return (
     <Box
       component="section"
       aria-labelledby="about-ctas-heading"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: "#ffffff",
+        bgcolor: ax.surface,
       }}
     >
       <Container maxWidth="lg">
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 4, sm: 6, md: 8 },
-            borderRadius: 4,
-            bgcolor: "#0a192f", // Deep Navy
-            color: "#ffffff",
-            border: "1px solid",
-            borderColor: alpha("#ffffff", 0.12),
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
+        <ScrollReveal variant="fadeUp" threshold={0.1}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 4, sm: 6, md: 8 },
+              borderRadius: 4,
+              bgcolor: ax.inverseBg, // Deep Navy
+              color: ax.inverseText,
+              border: "1px solid",
+              borderColor: ax.inverseBorder,
+              position: "relative",
+              overflow: "hidden",
+              transition: "border-color 0.25s ease, box-shadow 0.25s ease",
+              "&:hover": {
+                borderColor: tint(ax.inverseAccent, 35),
+                boxShadow: `0 20px 45px ${ax.shadow}`,
+              },
+            }}
+          >
           {/* Ambientação gráfica sutil */}
           <Box
             aria-hidden="true"
@@ -45,7 +55,7 @@ export const AboutCtas: React.FC = () => {
               bottom: 0,
               width: "50%",
               opacity: 0.1,
-              background: "radial-gradient(circle at 100% 0%, #38bdf8 0%, transparent 60%)",
+              background: `radial-gradient(circle at 100% 0%, ${ax.inverseAccent} 0%, transparent 60%)`,
               pointerEvents: "none",
             }}
           />
@@ -59,10 +69,10 @@ export const AboutCtas: React.FC = () => {
                   fontWeight: 700,
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
-                  color: "#38bdf8", // Sky 400
+                  color: ax.inverseAccent, // Sky 400
                 }}
               >
-                Conheça Mais
+                {messages.content["about.ctaEyebrow"]}
               </Typography>
 
               <Typography
@@ -71,24 +81,23 @@ export const AboutCtas: React.FC = () => {
                 sx={{
                   fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
                   fontWeight: 700,
-                  color: "#ffffff",
+                  color: ax.inverseText,
                   lineHeight: 1.25,
                   textWrap: "balance",
                 }}
               >
-                Da Pesquisa Científica à Proteção Real
+                {messages.content["about.ctaTitle"]}
               </Typography>
 
               <Typography
                 variant="body1"
                 sx={{
-                  color: "#cbd5e1",
+                  color: ax.inverseMuted,
                   fontSize: { xs: "1rem", sm: "1.125rem" },
                   lineHeight: 1.6,
                 }}
               >
-                Aprofunde os fundamentos físico-químicos da formulação NoFire, consulte os protocolos
-                de campo realizados ou entre em contato com nossos especialistas para agendar uma apresentação técnica.
+                {messages.content["about.ctaDescription"]}
               </Typography>
             </Stack>
 
@@ -106,25 +115,25 @@ export const AboutCtas: React.FC = () => {
                 size="large"
                 startIcon={<ScienceOutlinedIcon aria-hidden="true" />}
                 endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />}
-                aria-label="Ver Tecnologia Exclusiva NoFire: ciência e mecanismo de ação"
+                aria-label={messages.content["about.ctaTechnologyAria"]}
                 sx={{
                   minHeight: 48,
                   px: 3.5,
-                  bgcolor: "#1976d2",
-                  color: "#ffffff",
+                  bgcolor: ax.inverseAccent,
+                  color: ax.onAccent,
                   fontWeight: 600,
                   borderRadius: 2,
-                  boxShadow: "0 4px 14px 0 rgba(25, 118, 210, 0.35)",
+                  boxShadow: `0 4px 14px 0 ${tint(ax.inverseAccent, 35)}`,
                   "&:hover": {
-                    bgcolor: "#1565c0",
+                    bgcolor: ax.accentHover,
                   },
                   "&:focus-visible": {
-                    outline: "3px solid #ffffff",
+                    outline: `3px solid ${ax.inverseText}`,
                     outlineOffset: 2,
                   },
                 }}
               >
-                Ver Tecnologia Exclusiva
+                {messages.content["about.ctaTechnology"]}
               </Button>
 
               <Button
@@ -133,25 +142,25 @@ export const AboutCtas: React.FC = () => {
                 variant="outlined"
                 size="large"
                 startIcon={<AssessmentOutlinedIcon aria-hidden="true" />}
-                aria-label="Ver Resultados em Campo: protocolos e evidências operacionais"
+                aria-label={messages.content["about.ctaFieldAria"]}
                 sx={{
                   minHeight: 48,
                   px: 3,
-                  borderColor: alpha("#ffffff", 0.4),
-                  color: "#ffffff",
+                  borderColor: tint(ax.inverseText, 40),
+                  color: ax.inverseText,
                   fontWeight: 600,
                   borderRadius: 2,
                   "&:hover": {
-                    borderColor: "#ffffff",
-                    bgcolor: alpha("#ffffff", 0.08),
+                    borderColor: ax.inverseText,
+                    bgcolor: tint(ax.inverseText, 8),
                   },
                   "&:focus-visible": {
-                    outline: "3px solid #ffffff",
+                    outline: `3px solid ${ax.inverseText}`,
                     outlineOffset: 2,
                   },
                 }}
               >
-                Resultados em Campo
+                {messages.content["about.ctaField"]}
               </Button>
 
               <Button
@@ -160,29 +169,30 @@ export const AboutCtas: React.FC = () => {
                 variant="outlined"
                 size="large"
                 startIcon={<ContactPhoneOutlinedIcon aria-hidden="true" />}
-                aria-label="Fale com a Arqueatec: canais de contato e atendimento institucional"
+                aria-label={messages.content["about.ctaContactAria"]}
                 sx={{
                   minHeight: 48,
                   px: 3,
-                  borderColor: alpha("#ffffff", 0.4),
-                  color: "#ffffff",
+                  borderColor: tint(ax.inverseText, 40),
+                  color: ax.inverseText,
                   fontWeight: 600,
                   borderRadius: 2,
                   "&:hover": {
-                    borderColor: "#ffffff",
-                    bgcolor: alpha("#ffffff", 0.08),
+                    borderColor: ax.inverseText,
+                    bgcolor: tint(ax.inverseText, 8),
                   },
                   "&:focus-visible": {
-                    outline: "3px solid #ffffff",
+                    outline: `3px solid ${ax.inverseText}`,
                     outlineOffset: 2,
                   },
                 }}
               >
-                Fale Conosco
+                {messages.content["about.ctaContact"]}
               </Button>
             </Stack>
           </Stack>
-        </Paper>
+          </Paper>
+        </ScrollReveal>
       </Container>
     </Box>
   );

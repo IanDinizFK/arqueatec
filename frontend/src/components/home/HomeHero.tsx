@@ -1,14 +1,16 @@
 import React from "react";
-import { Box, Container, Grid, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Container, Grid, Paper, Stack, Typography } from "@mui/material";
 import LocalFireDepartmentOutlinedIcon from "@mui/icons-material/LocalFireDepartmentOutlined";
-import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
 import { useTypewriter } from "../../hooks/useTypewriter";
 import { NoFireBrandMark } from "../common/NoFireBrandMark";
+import { HexagonField } from "../common/HexagonField";
+import { useI18n } from "../../i18n/useI18n";
+import { ax, tint } from "../../theme";
 
 export const HomeHero: React.FC = () => {
-  const { hero } = HOME_APPROVED_CONTENT;
-  const ciencia = useTypewriter("CIÊNCIA", { startDelay: 120, speed: 38 });
-  const contraOFogo = useTypewriter("CONTRA O FOGO", { startDelay: 420, speed: 32 });
+  const { t } = useI18n();
+  const ciencia = useTypewriter(t("home.localized.heroScience"), { startDelay: 120, speed: 38 });
+  const contraOFogo = useTypewriter(t("home.localized.heroAgainstFire"), { startDelay: 420, speed: 32 });
 
   return (
     <Box
@@ -16,13 +18,13 @@ export const HomeHero: React.FC = () => {
       aria-labelledby="hero-heading"
       sx={{
         position: "relative",
-        bgcolor: "#07172b",
-        color: "#ffffff",
+        bgcolor: ax.inverseBg,
+        color: ax.inverseText,
         pt: { xs: 7, sm: 9, md: 12 },
         pb: { xs: 8, sm: 10, md: 12 },
         overflow: "hidden",
         borderBottom: "1px solid",
-        borderColor: alpha("#ffffff", 0.08),
+        borderColor: ax.inverseBorder,
         "@keyframes heroSlideInLeft": {
           from: {
             opacity: 0,
@@ -60,10 +62,12 @@ export const HomeHero: React.FC = () => {
           bottom: 0,
           opacity: 0.25,
           background:
-            "radial-gradient(ellipse 75% 50% at 50% -10%, #1976d2 0%, transparent 70%), radial-gradient(circle at 90% 90%, #059669 0%, transparent 50%)",
+            `radial-gradient(ellipse 60% 55% at 78% 45%, ${tint(ax.inverseFire, 55)} 0%, transparent 70%), radial-gradient(circle at 0% 100%, ${tint(ax.inverseFire, 35)} 0%, transparent 45%)`,
           pointerEvents: "none",
         }}
       />
+
+      <HexagonField />
 
       <Container maxWidth="lg" sx={{ position: "relative", zIndex: 1 }}>
         <Grid container spacing={{ xs: 4, lg: 5 }} alignItems="center">
@@ -78,7 +82,7 @@ export const HomeHero: React.FC = () => {
                   fontSize: { xs: "1.95rem", sm: "2.5rem", md: "3.2rem" },
                   fontWeight: 900,
                   lineHeight: { xs: 1.15, md: 1.1 },
-                  color: "#ffffff",
+                  color: ax.inverseText,
                   letterSpacing: "-0.025em",
                   m: 0,
                   "@media (prefers-reduced-motion: reduce)": {
@@ -101,11 +105,11 @@ export const HomeHero: React.FC = () => {
                 {/* Linha 2: escreve (máquina de escrever ágil) */}
                 <Box
                   component="span"
-                  aria-label="CIÊNCIA"
+                  aria-label={t("home.localized.heroScience")}
                   sx={{
                     display: "block",
                     minHeight: "1.15em",
-                    color: "#ffffff",
+                    color: ax.inverseText,
                     mt: { xs: 0.5, md: 0.75 },
                   }}
                 >
@@ -118,7 +122,7 @@ export const HomeHero: React.FC = () => {
                         display: "inline-block",
                         width: { xs: "3px", md: "4px" },
                         height: "0.85em",
-                        bgcolor: "#38bdf8",
+                        bgcolor: ax.inverseAccent,
                         ml: { xs: 0.75, md: 1 },
                         verticalAlign: "baseline",
                         animation: "blinkCaret 0.7s step-end infinite",
@@ -130,11 +134,11 @@ export const HomeHero: React.FC = () => {
                 {/* Linha 3: escreve (máquina de escrever ágil) */}
                 <Box
                   component="span"
-                  aria-label="CONTRA O FOGO"
+                  aria-label={t("home.localized.heroAgainstFire")}
                   sx={{
                     display: "block",
                     minHeight: "1.15em",
-                    color: "#ffffff",
+                    color: ax.inverseText,
                   }}
                 >
                   {contraOFogo.displayedText}
@@ -146,7 +150,7 @@ export const HomeHero: React.FC = () => {
                         display: "inline-block",
                         width: { xs: "3px", md: "4px" },
                         height: "0.85em",
-                        bgcolor: "#38bdf8",
+                        bgcolor: ax.inverseAccent,
                         ml: { xs: 0.75, md: 1 },
                         verticalAlign: "baseline",
                         animation: "blinkCaret 0.7s step-end infinite",
@@ -160,7 +164,7 @@ export const HomeHero: React.FC = () => {
                   component="span"
                   sx={{
                     display: "block",
-                    color: "#38bdf8",
+                    color: ax.inverseFire,
                     fontSize: { xs: "1.1rem", sm: "1.45rem", md: "1.85rem" },
                     fontWeight: 800,
                     letterSpacing: "0.03em",
@@ -170,7 +174,7 @@ export const HomeHero: React.FC = () => {
                     "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                   }}
                 >
-                  EFICIÊNCIA EM NANOTECNOLOGIA
+                  {t("home.localized.heroEfficiency")}
                 </Box>
               </Typography>
 
@@ -180,7 +184,7 @@ export const HomeHero: React.FC = () => {
                 sx={{
                   fontSize: { xs: "1rem", sm: "1.08rem", md: "1.15rem" },
                   lineHeight: 1.6,
-                  color: "#cbd5e1",
+                  color: ax.inverseMuted,
                   maxWidth: "680px",
                   textAlign: "justify",
                   textWrap: "pretty",
@@ -190,7 +194,7 @@ export const HomeHero: React.FC = () => {
                   },
                 }}
               >
-                {hero.description}
+                 {t("home.description")}
               </Typography>
 
               {/* Efeito Lateral / Passada da Esquerda: Alerta de Queimadas no Brasil */}
@@ -199,9 +203,9 @@ export const HomeHero: React.FC = () => {
                 sx={{
                   p: { xs: 2, sm: 2.25 },
                   borderRadius: 2.5,
-                  bgcolor: alpha("#f59e0b", 0.08),
+                  bgcolor: tint(ax.inverseFire, 8),
                   border: "1px solid",
-                  borderColor: alpha("#f59e0b", 0.25),
+                  borderColor: tint(ax.inverseFire, 25),
                   display: "flex",
                   alignItems: "flex-start",
                   gap: 2,
@@ -209,8 +213,8 @@ export const HomeHero: React.FC = () => {
                   animation: "heroSlideInLeft 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.28s backwards",
                   transition: "border-color 0.2s ease, background-color 0.2s ease",
                   "&:hover": {
-                    borderColor: alpha("#f59e0b", 0.45),
-                    bgcolor: alpha("#f59e0b", 0.12),
+                    borderColor: tint(ax.inverseFire, 45),
+                    bgcolor: tint(ax.inverseFire, 12),
                   },
                   "@media (prefers-reduced-motion: reduce)": {
                     animation: "none",
@@ -219,20 +223,20 @@ export const HomeHero: React.FC = () => {
               >
                 <LocalFireDepartmentOutlinedIcon
                   aria-hidden="true"
-                  sx={{ color: "#f59e0b", fontSize: 24, mt: 0.25, flexShrink: 0 }}
+                  sx={{ color: ax.inverseFire, fontSize: 24, mt: 0.25, flexShrink: 0 }}
                 />
                 <Box>
                   <Typography
                     variant="subtitle2"
-                    sx={{ color: "#fcd34d", fontWeight: 700, mb: 0.5, fontSize: "0.9rem" }}
+                    sx={{ color: ax.inverseFire, fontWeight: 700, mb: 0.5, fontSize: "0.9rem" }}
                   >
-                    O Desafio Nacional das Queimadas no Brasil
+                    {t("home.localized.heroChallengeTitle")}
                   </Typography>
                   <Typography
                     variant="body2"
-                    sx={{ color: "#e2e8f0", lineHeight: 1.5, fontSize: "0.85rem", textWrap: "pretty" }}
+                    sx={{ color: ax.inverseMuted, lineHeight: 1.5, fontSize: "0.85rem", textWrap: "pretty" }}
                   >
-                    {hero.nationalContext}
+                    {t("home.localized.heroChallengeDescription")}
                   </Typography>
                 </Box>
               </Paper>
@@ -268,7 +272,7 @@ export const HomeHero: React.FC = () => {
                   height: "90%",
                   borderRadius: "50%",
                   background:
-                    "radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, rgba(5, 150, 105, 0.1) 45%, transparent 70%)",
+                    `radial-gradient(circle, ${tint(ax.inverseFire, 30)} 0%, ${tint(ax.inverseFire, 12)} 45%, transparent 70%)`,
                   filter: "blur(28px)",
                   zIndex: 0,
                   pointerEvents: "none",
@@ -278,7 +282,7 @@ export const HomeHero: React.FC = () => {
               <Box
                 component="img"
                 src="/assets/nofire-product-canisters.png"
-                alt="Galões NoFire 5L - Tecnologia ecológica de proteção contra incêndios florestais e agrícolas"
+                alt={t("home.localized.heroImageAlt")}
                 loading="eager"
                 sx={{
                   position: "relative",
@@ -287,7 +291,7 @@ export const HomeHero: React.FC = () => {
                   height: "auto",
                   objectFit: "contain",
                   filter:
-                    "drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(56, 189, 248, 0.15))",
+                    `drop-shadow(0 20px 30px ${tint(ax.inverseBg, 50)}) drop-shadow(0 0 20px ${tint(ax.inverseFire, 18)})`,
                   transition: "transform 0.35s ease",
                   "&:hover": {
                     transform: "translateY(-6px) scale(1.02)",

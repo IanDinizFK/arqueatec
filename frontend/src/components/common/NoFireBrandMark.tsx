@@ -1,5 +1,6 @@
 import React from "react";
 import { Box } from "@mui/material";
+import { BRAND, FONTS, NOFIRE_FLAME } from "../../theme/palette";
 
 interface NoFireBrandMarkProps {
   variant?: "inline" | "stacked";
@@ -64,17 +65,17 @@ export const NoFireBrandMark: React.FC<NoFireBrandMarkProps> = ({
         >
           <defs>
             <linearGradient id="stackedFlameMain" x1="58" y1="230" x2="35" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#c2410c" />
-              <stop offset="25%" stopColor="#ea580c" />
-              <stop offset="60%" stopColor="#f97316" />
-              <stop offset="85%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#fef08a" />
+              <stop offset="0%" stopColor={NOFIRE_FLAME.base} />
+              <stop offset="25%" stopColor={NOFIRE_FLAME.deep} />
+              <stop offset="60%" stopColor={NOFIRE_FLAME.core} />
+              <stop offset="85%" stopColor={NOFIRE_FLAME.bright} />
+              <stop offset="100%" stopColor={NOFIRE_FLAME.tip} />
             </linearGradient>
             <linearGradient id="stackedFlameRight" x1="55" y1="230" x2="95" y2="105" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#c2410c" />
-              <stop offset="35%" stopColor="#ea580c" />
-              <stop offset="70%" stopColor="#f97316" />
-              <stop offset="100%" stopColor="#fbbf24" />
+              <stop offset="0%" stopColor={NOFIRE_FLAME.base} />
+              <stop offset="35%" stopColor={NOFIRE_FLAME.deep} />
+              <stop offset="70%" stopColor={NOFIRE_FLAME.core} />
+              <stop offset="100%" stopColor={NOFIRE_FLAME.bright} />
             </linearGradient>
           </defs>
 
@@ -82,10 +83,10 @@ export const NoFireBrandMark: React.FC<NoFireBrandMarkProps> = ({
           <text
             x="34"
             y="56"
-            fontFamily="'Inter', 'Montserrat', -apple-system, sans-serif"
+            fontFamily={FONTS.body}
             fontWeight="900"
             fontSize="62"
-            fill="#ffffff"
+            fill={BRAND.branco}
             letterSpacing="2"
           >
             NO
@@ -95,10 +96,10 @@ export const NoFireBrandMark: React.FC<NoFireBrandMarkProps> = ({
           <text
             x="4"
             y="126"
-            fontFamily="'Inter', 'Montserrat', -apple-system, sans-serif"
+            fontFamily={FONTS.body}
             fontWeight="900"
             fontSize="58"
-            fill="#ffffff"
+            fill={BRAND.branco}
           >
             F
           </text>
@@ -129,10 +130,10 @@ export const NoFireBrandMark: React.FC<NoFireBrandMarkProps> = ({
           <text
             x="80"
             y="126"
-            fontFamily="'Inter', 'Montserrat', -apple-system, sans-serif"
+            fontFamily={FONTS.body}
             fontWeight="900"
             fontSize="58"
-            fill="#ffffff"
+            fill={BRAND.branco}
             letterSpacing="1"
           >
             RE
@@ -207,9 +208,9 @@ export const NoFireBrandMark: React.FC<NoFireBrandMarkProps> = ({
           >
             <defs>
               <linearGradient id="inlineFlameGrad" x1="0" y1="0" x2="0.85" y2="1">
-                <stop offset="0%" stopColor="#FFC20A" />
-                <stop offset="48%" stopColor="#FF9D00" />
-                <stop offset="100%" stopColor="#FF5A00" />
+                <stop offset="0%" stopColor={NOFIRE_FLAME.bright} />
+                <stop offset="48%" stopColor={NOFIRE_FLAME.core} />
+                <stop offset="100%" stopColor={NOFIRE_FLAME.deep} />
               </linearGradient>
             </defs>
             {/* Chama principal */}

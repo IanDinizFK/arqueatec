@@ -85,19 +85,27 @@ public class ConsultaPainelQueimadasService {
 	@Cacheable(value = QueimadasCacheConfig.CACHE_PAINEL, key = "'painel:' + #tipo + ':' + (#territorioId != null ? #territorioId : 'BR') + ':' + #janelaDias")
 	@Transactional(readOnly = true)
 	public PainelQueimadasResponse consultarPainel(TipoTerritorio tipo, String territorioId, int janelaDias) {
-		QueimadasRequestValidation.validarJanelaDias(janelaDias);
+		return consultarPainel(tipo, territorioId, janelaDias, null, null);
+	}
+
+	@Cacheable(value = QueimadasCacheConfig.CACHE_PAINEL, key = "'painel:' + #tipo + ':' + (#territorioId != null ? #territorioId : 'BR') + ':' + #janelaDias + ':' + (#dataInicio != null ? #dataInicio : 'AUTO') + ':' + (#dataFim != null ? #dataFim : 'AUTO')")
+	@Transactional(readOnly = true)
+	public PainelQueimadasResponse consultarPainel(TipoTerritorio tipo, String territorioId, Integer janelaDias,
+			LocalDate dataInicio, LocalDate dataFim) {
 		String codigoNormalizado = QueimadasRequestValidation.validarTerritorioId(tipo, territorioId);
 
 		RetratoQueimada retrato = obterRetratoValidoInpe();
 		LocalDate competencia = retrato.getCompetencia();
-
-		LocalDate fimJanela = competencia;
-		LocalDate inicioJanela = fimJanela.minusDays(janelaDias - 1);
+		QueimadasRequestValidation.PeriodoConsulta periodo = QueimadasRequestValidation.resolverPeriodo(
+				janelaDias, dataInicio, dataFim, competencia);
+		int diasJanela = periodo.dias();
+		LocalDate fimJanela = periodo.fim();
+		LocalDate inicioJanela = periodo.inicio();
 
 		LocalDate fimAnterior = inicioJanela.minusDays(1);
-		LocalDate inicioAnterior = fimAnterior.minusDays(janelaDias - 1);
-		int diasDisponiveis = contarDiasPublicados(inicioJanela, fimJanela, janelaDias);
-		boolean janelaCompleta = diasDisponiveis == janelaDias;
+		LocalDate inicioAnterior = fimAnterior.minusDays(diasJanela - 1L);
+		int diasDisponiveis = contarDiasPublicados(inicioJanela, fimJanela, diasJanela);
+		boolean janelaCompleta = diasDisponiveis == diasJanela;
 
 		boolean desatualizado = calcularEstadoDesatualizado(retrato);
 
@@ -116,7 +124,7 @@ public class ConsultaPainelQueimadasService {
 		long totalAnterior = resumoAnterior != null && resumoAnterior.getTotalFocos() != null ? resumoAnterior.getTotalFocos() : 0L;
 
 		Double variacaoPercentual = null;
-		boolean janelaAnteriorCompleta = contarDiasPublicados(inicioAnterior, fimAnterior, janelaDias) == janelaDias;
+		boolean janelaAnteriorCompleta = contarDiasPublicados(inicioAnterior, fimAnterior, diasJanela) == diasJanela;
 		if (janelaCompleta && janelaAnteriorCompleta && totalAnterior > 0) {
 			double var = ((totalFocos - totalAnterior) / (double) totalAnterior) * 100.0;
 			variacaoPercentual = arredondar(var, 2);
@@ -146,7 +154,7 @@ public class ConsultaPainelQueimadasService {
 		return new PainelQueimadasResponse(
 				new PainelQueimadasResponse.TerritorioInfo(tipo, codigoNormalizado, nomeTerritorio),
 				new PainelQueimadasResponse.JanelaInfo(
-						janelaDias, inicioJanela, fimJanela, diasDisponiveis, janelaCompleta),
+						diasJanela, inicioJanela, fimJanela, diasDisponiveis, janelaCompleta),
 				new PainelQueimadasResponse.AtualizacaoInfo(competencia, retrato.getAtualizadoEm(), desatualizado),
 				new PainelQueimadasResponse.FocosResumo(totalFocos, mediaDiaria, variacaoPercentual),
 				medias,
@@ -188,11 +196,17 @@ public class ConsultaPainelQueimadasService {
 	@Cacheable(value = QueimadasCacheConfig.CACHE_TERRITORIOS, key = "'estados:' + #janelaDias")
 	@Transactional(readOnly = true)
 	public TerritoriosQueimadasResponse consultarAgregadosEstados(int janelaDias) {
-		QueimadasRequestValidation.validarJanelaDias(janelaDias);
-		RetratoQueimada retrato = obterRetratoValidoInpe();
+		return consultarAgregadosEstados(janelaDias, null, null);
+	}
 
-		LocalDate fimJanela = retrato.getCompetencia();
-		LocalDate inicioJanela = fimJanela.minusDays(janelaDias - 1);
+	@Cacheable(value = QueimadasCacheConfig.CACHE_TERRITORIOS, key = "'estados:' + #janelaDias + ':' + (#dataInicio != null ? #dataInicio : 'AUTO') + ':' + (#dataFim != null ? #dataFim : 'AUTO')")
+	@Transactional(readOnly = true)
+	public TerritoriosQueimadasResponse consultarAgregadosEstados(Integer janelaDias, LocalDate dataInicio, LocalDate dataFim) {
+		RetratoQueimada retrato = obterRetratoValidoInpe();
+		QueimadasRequestValidation.PeriodoConsulta periodo = QueimadasRequestValidation.resolverPeriodo(
+				janelaDias, dataInicio, dataFim, retrato.getCompetencia());
+		LocalDate fimJanela = periodo.fim();
+		LocalDate inicioJanela = periodo.inicio();
 		boolean desatualizado = calcularEstadoDesatualizado(retrato);
 
 		List<AgregadoDiarioQueimadaRepository.RankingTerritorioProjecao> consolidado =
@@ -218,12 +232,19 @@ public class ConsultaPainelQueimadasService {
 	@Cacheable(value = QueimadasCacheConfig.CACHE_TERRITORIOS, key = "'municipios:' + #estadoId + ':' + #janelaDias")
 	@Transactional(readOnly = true)
 	public TerritoriosQueimadasResponse consultarAgregadosMunicipiosDeEstado(String estadoId, int janelaDias) {
-		QueimadasRequestValidation.validarJanelaDias(janelaDias);
+		return consultarAgregadosMunicipiosDeEstado(estadoId, janelaDias, null, null);
+	}
+
+	@Cacheable(value = QueimadasCacheConfig.CACHE_TERRITORIOS, key = "'municipios:' + #estadoId + ':' + #janelaDias + ':' + (#dataInicio != null ? #dataInicio : 'AUTO') + ':' + (#dataFim != null ? #dataFim : 'AUTO')")
+	@Transactional(readOnly = true)
+	public TerritoriosQueimadasResponse consultarAgregadosMunicipiosDeEstado(String estadoId, Integer janelaDias,
+			LocalDate dataInicio, LocalDate dataFim) {
 		String estadoNormalizado = QueimadasRequestValidation.validarTerritorioId(TipoTerritorio.ESTADO, estadoId);
 		RetratoQueimada retrato = obterRetratoValidoInpe();
-
-		LocalDate fimJanela = retrato.getCompetencia();
-		LocalDate inicioJanela = fimJanela.minusDays(janelaDias - 1);
+		QueimadasRequestValidation.PeriodoConsulta periodo = QueimadasRequestValidation.resolverPeriodo(
+				janelaDias, dataInicio, dataFim, retrato.getCompetencia());
+		LocalDate fimJanela = periodo.fim();
+		LocalDate inicioJanela = periodo.inicio();
 		boolean desatualizado = calcularEstadoDesatualizado(retrato);
 
 		List<AgregadoDiarioQueimadaRepository.RankingTerritorioProjecao> lista =

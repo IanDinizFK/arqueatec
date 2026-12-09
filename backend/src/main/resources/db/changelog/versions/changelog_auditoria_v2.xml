@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Auditoria v2: inclui a ação EXPORTAR (spec 028, exportação CSV de contatos). -->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+    <changeSet id="auditoria-v2-acao-exportar" author="arqueatec">
+        <preConditions onFail="HALT" onError="HALT">
+            <dbms type="postgresql"/>
+            <tableExists tableName="tb_auditorias"/>
+        </preConditions>
+        <sql>ALTER TABLE tb_auditorias DROP CONSTRAINT IF EXISTS ck_auditorias_acao;</sql>
+        <sql>ALTER TABLE tb_auditorias ADD CONSTRAINT ck_auditorias_acao CHECK (ds_acao IN ('CRIAR','ATUALIZAR','PUBLICAR','DESPUBLICAR','REMOVER','ALTERAR_STATUS','REPROCESSAR','EXPORTAR'));</sql>
+        <rollback>
+            <!-- Nunca apaga a trilha LGPD: o rollback falha se já houver exportações auditadas (review N-028-2). -->
+            <sql splitStatements="false">DO $$ BEGIN IF EXISTS (SELECT 1 FROM tb_auditorias WHERE ds_acao = 'EXPORTAR') THEN RAISE EXCEPTION 'Rollback bloqueado: existem auditorias EXPORTAR'; END IF; END $$;</sql>
+            <sql>ALTER TABLE tb_auditorias DROP CONSTRAINT IF EXISTS ck_auditorias_acao;</sql>
+            <sql>ALTER TABLE tb_auditorias ADD CONSTRAINT ck_auditorias_acao CHECK (ds_acao IN ('CRIAR','ATUALIZAR','PUBLICAR','DESPUBLICAR','REMOVER','ALTERAR_STATUS','REPROCESSAR'));</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

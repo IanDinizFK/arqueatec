@@ -1,9 +1,10 @@
 import React from "react";
-import { Box, Chip, Container, Stack, Typography, alpha } from "@mui/material";
+import { Box, Chip, Container, Stack, Typography } from "@mui/material";
 import WhatshotRoundedIcon from "@mui/icons-material/WhatshotRounded";
 import YardRoundedIcon from "@mui/icons-material/YardRounded";
 import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 import useReveal from "../hooks/useReveal";
+import { ax, tint } from "../theme";
 
 const featureItems = [
   {
@@ -45,7 +46,7 @@ const TecnologiaNoFireSection: React.FC = () => {
         left: "50%",
         overflow: "hidden",
         py: { xs: 10, md: 14 },
-        background: "radial-gradient(circle at top right, #102944 0%, #050b13 55%, #02060a 100%)",
+        background: `radial-gradient(circle at top right, ${ax.surface} 0%, ${ax.bg} 55%, ${ax.bg} 100%)`,
         color: "common.white",
         opacity: isVisible ? 1 : 0,
         transformStyle: "preserve-3d",
@@ -67,7 +68,7 @@ const TecnologiaNoFireSection: React.FC = () => {
         sx={{
           position: "absolute",
           inset: 0,
-          background: "radial-gradient(circle at center, rgba(4, 128, 219, 0.12) 0%, transparent 65%)",
+          background: `radial-gradient(circle at center, ${tint(ax.accentSolid, 12)} 0%, transparent 65%)`,
         }}
       />
 
@@ -79,8 +80,8 @@ const TecnologiaNoFireSection: React.FC = () => {
           width: { xs: 280, md: 520 },
           height: { xs: 280, md: 520 },
           borderRadius: "50%",
-          border: `1px solid ${alpha("#29b6f6", 0.2)}`,
-          background: "radial-gradient(circle, rgba(41, 182, 246, 0.18) 0%, rgba(41, 182, 246, 0) 70%)",
+          border: `1px solid ${tint(ax.accentSolid, 20)}`,
+          background: `radial-gradient(circle, ${tint(ax.accentSolid, 18)} 0%, ${tint(ax.accentSolid, 0)} 70%)`,
           animation: "pulseRing 14s ease-in-out infinite",
           filter: "blur(0.5px)",
         }}
@@ -104,7 +105,7 @@ const TecnologiaNoFireSection: React.FC = () => {
               sx={{
                 fontWeight: 700,
                 letterSpacing: 1.8,
-                color: alpha("#76d1ff", 0.75),
+                color: tint(ax.accentText, 75),
               }}
             >
               TECNOLOGIA NOFIRE
@@ -124,7 +125,7 @@ const TecnologiaNoFireSection: React.FC = () => {
                   fontWeight: 800,
                   textTransform: "uppercase",
                   letterSpacing: 4,
-                  backgroundImage: "linear-gradient(120deg, #ffd76f 0%, #fff2b0 35%, #f7fffe 55%, #5fe0ff 80%, #ffd76f 100%)",
+                  backgroundImage: `linear-gradient(120deg, ${ax.fireSolid} 0%, ${ax.fireSolid} 35%, ${ax.surface} 55%, ${ax.accentSolid} 80%, ${ax.fireSolid} 100%)`,
                   backgroundSize: "200% 200%",
                   backgroundClip: "text",
                   color: "transparent",
@@ -141,7 +142,7 @@ const TecnologiaNoFireSection: React.FC = () => {
                   fontWeight: 800,
                   lineHeight: 1,
                   letterSpacing: 2,
-                  backgroundImage: "linear-gradient(135deg, #4de2a5 0%, #02b2ff 50%, #5a73ff 100%)",
+                  backgroundImage: `linear-gradient(135deg, ${ax.limeSolid} 0%, ${ax.accentSolid} 50%, ${ax.accentSolid} 100%)`,
                   backgroundSize: "180% 180%",
                   backgroundClip: "text",
                   color: "transparent",
@@ -155,7 +156,7 @@ const TecnologiaNoFireSection: React.FC = () => {
             <Typography
               variant="body1"
               sx={{
-                color: alpha("#eaf6ff", 0.82),
+                color: tint(ax.text, 82),
                 maxWidth: 760,
               }}
             >
@@ -171,8 +172,8 @@ const TecnologiaNoFireSection: React.FC = () => {
                   label={hash}
                   variant="outlined"
                   sx={{
-                    color: alpha("#eaf6ff", 0.9),
-                    borderColor: alpha("#4de2a5", 0.6),
+                    color: tint(ax.text, 90),
+                    borderColor: tint(ax.limeSolid, 60),
                     fontWeight: 600,
                     backdropFilter: "blur(6px)",
                     borderRadius: 999,
@@ -192,9 +193,9 @@ const TecnologiaNoFireSection: React.FC = () => {
                 flex: 1,
                 p: { xs: 3, md: 4 },
                 borderRadius: 3,
-                background: alpha("#102944", 0.65),
-                border: `1px solid ${alpha("#66d9ff", 0.18)}`,
-                boxShadow: `0 24px 50px ${alpha("#050f1a", 0.6)}`,
+                background: ax.surface,
+                border: `1px solid ${tint(ax.accentSolid, 18)}`,
+                boxShadow: `0 24px 50px ${ax.shadow}`,
                 display: "flex",
                 flexDirection: "column",
                 gap: 2,
@@ -204,12 +205,12 @@ const TecnologiaNoFireSection: React.FC = () => {
                 Por que ele é diferente?
               </Typography>
 
-              <Typography variant="body1" sx={{ color: alpha("#eaf6ff", 0.78) }}>
+              <Typography variant="body1" sx={{ color: tint(ax.text, 78) }}>
                 A formulação NoFire interage com a superfície criando uma camada térmica inteligente. Quando exposta ao calor, ela
                 libera compostos que absorvem energia e neutralizam a ignição, enquanto mantém a integridade do material protegido.
               </Typography>
 
-              <Typography variant="body2" sx={{ color: alpha("#eaf6ff", 0.64) }}>
+              <Typography variant="body2" sx={{ color: tint(ax.text, 64) }}>
                 Aplicação prática em pulverização, embebição, pintura ou adição em revestimentos industriais, com resultados
                 comprovados em campo.
               </Typography>
@@ -231,13 +232,13 @@ const TecnologiaNoFireSection: React.FC = () => {
                   sx={{
                     p: { xs: 2.5, md: 3 },
                     borderRadius: 2.5,
-                    background: alpha("#0b1624", 0.7),
-                    border: `1px solid ${alpha("#4de2a5", 0.18)}`,
-                    boxShadow: `0 14px 32px ${alpha("#01060c", 0.6)}`,
+                    background: ax.surface,
+                    border: `1px solid ${tint(ax.limeSolid, 18)}`,
+                    boxShadow: `0 14px 32px ${ax.shadow}`,
                     transition: "transform 0.25s ease, border-color 0.25s ease",
                     "&:hover": {
                       transform: "translateY(-6px)",
-                      borderColor: alpha("#4de2a5", 0.4),
+                      borderColor: tint(ax.limeSolid, 40),
                     },
                   }}
                 >
@@ -248,18 +249,18 @@ const TecnologiaNoFireSection: React.FC = () => {
                       borderRadius: "50%",
                       display: "grid",
                       placeItems: "center",
-                      background: alpha("#4de2a5", 0.15),
-                      border: `1px solid ${alpha("#4de2a5", 0.45)}`,
+                      background: tint(ax.limeSolid, 15),
+                      border: `1px solid ${tint(ax.limeSolid, 45)}`,
                     }}
                   >
-                    <Icon sx={{ color: alpha("#5fe0ff", 0.9) }} />
+                    <Icon sx={{ color: tint(ax.accentText, 90) }} />
                   </Box>
 
                   <Stack spacing={1}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: alpha("#eaf6ff", 0.92) }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: tint(ax.text, 92) }}>
                       {title}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: alpha("#eaf6ff", 0.75) }}>
+                    <Typography variant="body2" sx={{ color: tint(ax.text, 75) }}>
                       {description}
                     </Typography>
                   </Stack>

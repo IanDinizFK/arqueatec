@@ -1,37 +1,61 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-interface UseAnimatedCounterOptions {
+export interface UseAnimatedCounterOptions {
   duration?: number;
   enabled?: boolean;
+  decimals?: number;
 }
 
 /**
  * useAnimatedCounter
- * Efeito de carregamento de números ("loteria"/odômetro) com interpolação fluida (60fps).
- * Respeita preferências de acessibilidade (prefers-reduced-motion) e ambientes de teste.
+ * Efeito de contagem animada fluida (60fps) com interpolação easeOutExpo.
+ * Suporta inteiros e decimais, transição suave ao alterar valores,
+ * e respeita estritamente acessibilidade (prefers-reduced-motion) e testes automatizados.
  */
 export function useAnimatedCounter(
-  targetNumber: number,
+  targetNumber: number | null | undefined,
   options?: UseAnimatedCounterOptions
-): number {
-  const { duration = 1600, enabled = true } = options || {};
+): number | null | undefined {
+  const { duration = 1200, enabled = true, decimals = 0 } = options || {};
 
-  // Em ambiente de teste ou movimento reduzido, entrega o número final instantaneamente
   const isTestEnv =
     typeof import.meta !== "undefined" &&
     (import.meta.env?.MODE === "test" || Boolean(import.meta.env?.VITEST));
 
   const prefersReduced =
     typeof window !== "undefined" &&
-    window.matchMedia &&
+    typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const shouldSkipAnimation = !enabled || isTestEnv || prefersReduced;
+  const isInvalid =
+    targetNumber === null || targetNumber === undefined || Number.isNaN(targetNumber);
+  const shouldSkipAnimation = isInvalid || !enabled || isTestEnv || prefersReduced;
 
-  const [current, setCurrent] = useState(shouldSkipAnimation ? targetNumber : 0);
+  const prevValueRef = useRef<number>(isInvalid ? 0 : targetNumber ?? 0);
+  const isFirstMountRef = useRef<boolean>(true);
+
+  const [current, setCurrent] = useState<number | null | undefined>(() => {
+    if (isInvalid) return targetNumber;
+    return shouldSkipAnimation ? targetNumber : 0;
+  });
 
   useEffect(() => {
+    if (isInvalid) {
+      setCurrent(targetNumber);
+      return;
+    }
+
     if (shouldSkipAnimation) {
+      setCurrent(targetNumber);
+      prevValueRef.current = targetNumber;
+      return;
+    }
+
+    const startValue = isFirstMountRef.current ? 0 : prevValueRef.current;
+    isFirstMountRef.current = false;
+
+    const delta = targetNumber - startValue;
+    if (delta === 0) {
       setCurrent(targetNumber);
       return;
     }
@@ -39,19 +63,28 @@ export function useAnimatedCounter(
     let startTimestamp: number | null = null;
     let animationFrameId: number;
 
+    const factor = decimals > 0 ? Math.pow(10, decimals) : 1;
+
     const step = (timestamp: number) => {
       if (!startTimestamp) startTimestamp = timestamp;
       const elapsed = timestamp - startTimestamp;
       const progress = Math.min(elapsed / duration, 1);
 
-      // Curva de desaceleração suave (easeOutExpo)
+      // Curva easeOutExpo para desaceleração realista e moderna
       const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-      const nextValue = Math.round(easeProgress * targetNumber);
+      const rawValue = startValue + delta * easeProgress;
 
-      setCurrent(nextValue);
+      const rounded =
+        decimals > 0
+          ? Math.round(rawValue * factor) / factor
+          : Math.round(rawValue);
+
+      setCurrent(rounded);
 
       if (progress < 1) {
         animationFrameId = requestAnimationFrame(step);
+      } else {
+        prevValueRef.current = targetNumber;
       }
     };
 
@@ -61,8 +94,9 @@ export function useAnimatedCounter(
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
       }
+      prevValueRef.current = targetNumber;
     };
-  }, [targetNumber, duration, shouldSkipAnimation]);
+  }, [targetNumber, duration, decimals, shouldSkipAnimation, isInvalid]);
 
   return current;
 }

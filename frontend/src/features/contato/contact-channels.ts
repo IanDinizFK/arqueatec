@@ -31,7 +31,6 @@ export interface ContactGuidanceItem {
 
 /**
  * Tópicos rápidos para pré-configurar o e-mail no cliente do usuário.
- * Agiliza o contato sem coletar NENHUM dado na SPA (AC-001, AC-002).
  */
 export const EMAIL_TOPIC_PRESETS: readonly EmailTopicPreset[] = [
   {
@@ -59,7 +58,6 @@ export const EMAIL_TOPIC_PRESETS: readonly EmailTopicPreset[] = [
 
 /**
  * Catálogo centralizado e tipado de canais de contato direto da Arqueatec.
- * Segue estritamente a política de Zero Coleta de Dados Pessoais na SPA (AC-001, AC-002, AC-004).
  */
 export const CONTACT_CHANNELS: readonly ContactChannel[] = [
   {
@@ -144,10 +142,10 @@ export const CONTACT_GUIDANCE_ITEMS: readonly ContactGuidanceItem[] = [
  * Declaração formal de transparência e privacidade por design (AC-001).
  */
 export const PRIVACY_STATEMENT = {
-  badge: "Privacidade por Padrão",
-  title: "Contato Direto sem Intermediários ou Coleta Oculta",
+  badge: "Privacidade e Transparência",
+  title: "Seus dados, com finalidade definida",
   description:
-    "A Arqueatec respeita sua privacidade: esta página não contém formulários de captura, scripts de rastreamento invasivos ou armazenamento de cookies analíticos no seu navegador. Sua comunicação acontece de forma autônoma e direta pelo canal de sua preferência.",
+    "Os dados enviados pelo formulário são armazenados para responder à sua solicitação e podem ser consultados somente pela equipe autorizada. O registro é mantido por até 180 dias; esta etapa não envia confirmação automática por e-mail.",
 } as const;
 
 /**
@@ -156,17 +154,17 @@ export const PRIVACY_STATEMENT = {
 export const PROTOCOL_STEPS = [
   {
     step: "01",
-    title: "Triagem Técnica",
-    description: "Análise da cultura, biomassa e extensão da propriedade pelos nossos especialistas.",
+    title: "Registro com protocolo",
+    description: "A solicitação é armazenada e recebe um protocolo para identificação.",
   },
   {
     step: "02",
-    title: "Alinhamento com Pesquisadores",
-    description: "Contato direto por e-mail ou videoconferência para dimensionar a solução NoFire.",
+    title: "Consulta pela equipe",
+    description: "A equipe autorizada consulta o registro e realiza a triagem técnica ou comercial.",
   },
   {
     step: "03",
-    title: "Protocolo de Ensaio ou Piloto",
-    description: "Definição do plano de aplicação em campo com acompanhamento dos parâmetros de segurança.",
+    title: "Próximo passo alinhado",
+    description: "Quando aplicável, a equipe combina o canal e o próximo passo para atender à solicitação.",
   },
 ] as const;

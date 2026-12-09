@@ -57,4 +57,29 @@ describe("team-members and about-content validation", () => {
       expect(isAuthorizedTeamMember(member)).toBe(true);
     }
   });
+
+  it("deve apresentar a atuação internacional e de P&D de Ilária Martina", () => {
+    const ilaria = APPROVED_TEAM_MEMBERS.find((member) => member.id === "ilaria-martina");
+
+    expect(ilaria?.role).toBe("Gestão de Projetos Internacionais & P&D");
+    expect(ilaria?.bio).toContain("Frontier Tech Hub (FTH)");
+    expect(ilaria?.bio).toContain("Foreign, Commonwealth & Development Office (FCDO)");
+    expect(ilaria?.bio).toContain("NoFire");
+  });
+
+  it("deve apresentar o perfil científico e de cofundador do Prof. Dr. Severino Alves Júnior", () => {
+    const severino = APPROVED_TEAM_MEMBERS.find((member) => member.id === "severino-alves");
+
+    expect(severino).toBeDefined();
+    expect(severino?.name).toBe("Prof. Dr. Severino Alves Júnior");
+    expect(severino?.role).toBe("Cofundador & Conselheiro Científico");
+    expect(severino?.credentials).toContain("Pesquisador 1A do CNPq");
+    expect(severino?.credentials).toContain("Membro Titular da ABC");
+    expect(severino?.bio).toContain("UFPE");
+    expect(severino?.bio).toContain("NoFire");
+    expect(severino?.bio).toContain("Prêmio Nacional FORTEC de Inovação 2026");
+    expect(severino?.socialUrl).toBe("http://lattes.cnpq.br/9563158536061549");
+    expect(severino?.secondaryUrl).toBe("https://orcid.org/0000-0002-8092-4224");
+    expect(isAuthorizedTeamMember(severino)).toBe(true);
+  });
 });

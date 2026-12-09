@@ -23,7 +23,7 @@ describe("FaleComArqueatec page component", () => {
     expect(screen.getByText(/canais oficiais de contato/i)).toBeInTheDocument();
   });
 
-  it("deve declarar formalmente a experiência de Privacidade e Transparência (AC-001)", () => {
+  it("deve declarar finalidade e retenção do formulário", () => {
     render(
       <MemoryRouter>
         <FaleComArqueatec />
@@ -31,16 +31,16 @@ describe("FaleComArqueatec page component", () => {
     );
 
     // Badge e declaração
-    expect(screen.getByText(/privacidade por padrão/i)).toBeInTheDocument();
+    expect(screen.getByText(/privacidade e transparência/i)).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: /contato direto sem intermediários ou coleta oculta/i,
+        name: /seus dados, com finalidade definida/i,
       })
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText(/esta página não contém formulários de captura/i)
+      screen.getByText(/o registro é mantido por até 180 dias/i)
     ).toBeInTheDocument();
   });
 
@@ -101,7 +101,7 @@ describe("FaleComArqueatec page component", () => {
     );
 
     // Formulário de contato
-    expect(screen.getByRole("heading", { level: 2, name: /formulário de contato/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /envie uma mensagem/i })).toBeInTheDocument();
 
     // Campos de entrada via roles acessíveis
     expect(screen.getByRole("textbox", { name: /^nome/i })).toBeInTheDocument();
@@ -115,8 +115,8 @@ describe("FaleComArqueatec page component", () => {
     expect(screen.getByRole("textbox", { name: /mensagem/i })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /eu dou meu consentimento/i })).toBeInTheDocument();
 
-    // Botão Enviar
-    const submitBtn = screen.getByRole("button", { name: /enviar/i });
+    // Botão de registro
+    const submitBtn = screen.getByRole("button", { name: /registrar solicitação/i });
     expect(submitBtn).toBeInTheDocument();
   });
 
@@ -127,7 +127,7 @@ describe("FaleComArqueatec page component", () => {
       </MemoryRouter>
     );
 
-    const submitBtn = screen.getByRole("button", { name: /enviar/i });
+    const submitBtn = screen.getByRole("button", { name: /registrar solicitação/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

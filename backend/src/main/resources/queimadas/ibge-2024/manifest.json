@@ -1,0 +1,15 @@
+﻿{
+    "projecao":  "EPSG:3857 (Web Mercator / SIRGAS 2000)",
+    "atribuicao":  "Malha territorial: IBGE 2024",
+    "tamanhoMaximoBytes":  262144,
+    "fonte":  "IBGE - Malha Municipal Digital 2024",
+    "licenca":  "DomÃ­nio PÃºblico / IBGE - AtribuiÃ§Ã£o CC BY 4.0",
+    "geradoEm":  "2026-09-10T21:57:15Z",
+    "versao":  "2024-v1",
+    "maxZoom":  14,
+    "urlOrigem":  "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2024/Brasil/BR/BR_Municipios_2024.zip",
+    "camadas":  [
+                    "estados",
+                    "municipios"
+                ]
+}

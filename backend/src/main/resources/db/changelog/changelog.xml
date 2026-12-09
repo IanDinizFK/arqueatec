@@ -17,4 +17,8 @@
     <include file="/db/changelog/versions/changelog_colaboradores_v1.xml"/>
     <include file="/db/changelog/versions/changelog_contatos_v1.xml"/>
     <include file="/db/changelog/versions/changelog_queimadas_v1.xml"/>
+    <include file="/db/changelog/versions/changelog_auditoria_v2.xml"/>
+    <include file="/db/changelog/versions/changelog_contatos_v2.xml"/>
+    <include file="/db/changelog/versions/changelog_noticias_v2.xml"/>
+    <include file="/db/changelog/versions/changelog_noticias_v3.xml"/>
 </databaseChangeLog>

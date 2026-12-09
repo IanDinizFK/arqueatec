@@ -2,43 +2,47 @@ import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { QUEIMADAS_TOKENS } from "../queimadas.styles";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export const FireMapLegend: React.FC = () => {
+  const { qt } = useQueimadasI18n();
   const faixas = [
-    { label: "1 a 10 (Baixo)", color: QUEIMADAS_TOKENS.colors.severity.baixo.color },
-    { label: "11 a 50 (Moderado)", color: QUEIMADAS_TOKENS.colors.severity.moderado.color },
-    { label: "51 a 200 (Elevado)", color: QUEIMADAS_TOKENS.colors.severity.elevado.color },
-    { label: "201 a 500 (Crítico)", color: QUEIMADAS_TOKENS.colors.severity.critico.color },
-    { label: "> 500 (Extremo)", color: QUEIMADAS_TOKENS.colors.severity.extremo.color },
-    { label: "0 focos", color: QUEIMADAS_TOKENS.colors.severity.zero.color },
+    { label: qt("legendLow", "fires.localized.legendLow"), color: QUEIMADAS_TOKENS.colors.severity.baixo.color },
+    { label: qt("legendModerate", "fires.localized.legendModerate"), color: QUEIMADAS_TOKENS.colors.severity.moderado.color },
+    { label: qt("legendHigh", "fires.localized.legendHigh"), color: QUEIMADAS_TOKENS.colors.severity.elevado.color },
+    { label: qt("legendCritical", "fires.localized.legendCritical"), color: QUEIMADAS_TOKENS.colors.severity.critico.color },
+    { label: qt("legendExtreme", "fires.localized.legendExtreme"), color: QUEIMADAS_TOKENS.colors.severity.extremo.color },
+    { label: qt("legendZero", "fires.localized.legendZero"), color: QUEIMADAS_TOKENS.colors.severity.zero.color },
   ];
 
   return (
     <Box
       component="aside"
-      aria-label="Legenda de severidade de focos de calor"
+      aria-label={qt("legendAria", "fires.legend")}
       sx={{
-        backgroundColor: "rgba(17, 24, 39, 0.92)",
-        backdropFilter: "blur(8px)",
-        border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
-        borderRadius: 1.5,
-        p: 1.5,
-        boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4)",
-        maxWidth: 220,
+        backgroundColor: tint(ax.surface, 96),
+        backdropFilter: "blur(12px)",
+        border: `1px solid ${ax.border}`,
+        borderRadius: 2,
+        p: 1.75,
+        boxShadow: `0 8px 24px ${ax.shadow}, 0 2px 6px ${ax.shadow}`,
+        maxWidth: 240,
       }}
     >
       <Typography
         variant="caption"
         sx={{
           color: QUEIMADAS_TOKENS.colors.textSecondary,
-          fontWeight: 700,
+          fontWeight: 800,
           textTransform: "uppercase",
-          letterSpacing: "0.05em",
+          letterSpacing: "0.06em",
+          fontSize: "0.72rem",
           display: "block",
           mb: 1,
         }}
       >
-        Incidência de Focos
+        {qt("legendTitle", "fires.legend")}
       </Typography>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
@@ -50,7 +54,8 @@ export const FireMapLegend: React.FC = () => {
                 height: 14,
                 borderRadius: "3px",
                 backgroundColor: f.color,
-                border: "1px solid rgba(0,0,0,0.2)",
+                border: `1px solid ${ax.border}`,
+                boxShadow: `0 1px 2px ${ax.shadow}`,
                 flexShrink: 0,
               }}
             />
@@ -59,6 +64,7 @@ export const FireMapLegend: React.FC = () => {
               sx={{
                 color: QUEIMADAS_TOKENS.colors.textPrimary,
                 fontSize: "0.75rem",
+                fontWeight: 600,
                 fontVariantNumeric: "tabular-nums",
               }}
             >

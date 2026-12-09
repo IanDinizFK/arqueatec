@@ -14,11 +14,16 @@ import br.com.arqueatec.backend.repository.queimadas.FocoQueimadaRepository;
 import br.com.arqueatec.backend.repository.queimadas.FonteQueimadaRepository;
 import br.com.arqueatec.backend.repository.queimadas.LoteQueimadaRepository;
 import br.com.arqueatec.backend.repository.queimadas.RetratoQueimadaRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -36,8 +41,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @SpringBootTest
 @ActiveProfiles("test")
-@Transactional
+@Timeout(60)
 class PublicacaoQueimadasIT extends PostgresIntegrationTest {
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private CacheManager cacheManager;
 
 	@Autowired
 	private PublicacaoLoteQueimadaService publicacaoService;
@@ -62,6 +73,23 @@ class PublicacaoQueimadasIT extends PostgresIntegrationTest {
 
 	@Autowired
 	private AgregadoDiarioQueimadaRepository agregadoRepository;
+
+	@BeforeEach
+	@AfterEach
+	void limparDadosQueimadas() {
+		// Sem @Transactional de classe: cada teste confirma como em producao, entao a limpeza e explicita
+		// e na ordem inversa das FKs. As fontes permanecem (semeadas pelo Liquibase).
+		for (String tabela : List.of("tb_queimadas_retratos", "tb_queimadas_areas_mensais",
+				"tb_queimadas_agregados_diarios", "tb_queimadas_focos", "tb_queimadas_lotes")) {
+			jdbcTemplate.update("DELETE FROM " + tabela);
+		}
+		for (String nome : cacheManager.getCacheNames()) {
+			Cache cache = cacheManager.getCache(nome);
+			if (cache != null) {
+				cache.clear();
+			}
+		}
+	}
 
 	@Test
 	void devePublicarLoteFocosEAtualizarRetratoEAgregadosComAtomicidade() {
@@ -164,7 +192,7 @@ class PublicacaoQueimadasIT extends PostgresIntegrationTest {
 		loteRepository.save(loteAntigo);
 
 		FocoQueimada focoExpirado = FocoQueimada.criar(
-				loteAntigo, "id-expirado", "hash-expirado-123456", instanteAntigo,
+				loteAntigo, "id-expirado", "c".repeat(64), instanteAntigo,
 				"NOAA-20", "25", "2507507", "Paraíba", "João Pessoa", "Caatinga",
 				new BigDecimal("-7.0"), new BigDecimal("-35.0"), null, null, null, null
 		);

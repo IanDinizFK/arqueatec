@@ -3,6 +3,8 @@ package br.com.arqueatec.backend.web.dto.queimadas;
 import br.com.arqueatec.backend.domain.queimadas.TipoTerritorio;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Set;
 
@@ -14,6 +16,7 @@ public final class QueimadasRequestValidation {
 
 	public static final Set<Integer> JANELAS_VALIDAS = Set.of(1, 30, 90, 180, 365);
 	public static final int MAX_ZOOM = 14;
+	public static final int MAX_DIAS_PERIODO = 365;
 
 	private QueimadasRequestValidation() {
 	}
@@ -43,11 +46,43 @@ public final class QueimadasRequestValidation {
 		}
 	}
 
+	public record PeriodoConsulta(LocalDate inicio, LocalDate fim, int dias, boolean personalizado) {
+	}
+
 	public static int validarJanelaDias(Integer janelaDias) {
 		if (janelaDias == null || !JANELAS_VALIDAS.contains(janelaDias)) {
 			throw new IllegalArgumentException("janelaDias inválida. Valores aceitos: 1, 30, 90, 180, 365");
 		}
 		return janelaDias;
+	}
+
+	public static PeriodoConsulta resolverPeriodo(Integer janelaDias, LocalDate dataInicio,
+			LocalDate dataFim, LocalDate ultimaCompetencia) {
+		if (ultimaCompetencia == null) {
+			throw new IllegalArgumentException("Última competência publicada é obrigatória");
+		}
+		if (dataInicio == null && dataFim == null) {
+			int dias = validarJanelaDias(janelaDias);
+			return new PeriodoConsulta(ultimaCompetencia.minusDays(dias - 1L), ultimaCompetencia, dias, false);
+		}
+		if (dataInicio == null || dataFim == null) {
+			throw new IllegalArgumentException("dataInicio e dataFim devem ser informadas em conjunto");
+		}
+		if (dataInicio.isAfter(dataFim)) {
+			throw new IllegalArgumentException("dataInicio não pode ser posterior a dataFim");
+		}
+		long dias = ChronoUnit.DAYS.between(dataInicio, dataFim) + 1L;
+		if (dias > MAX_DIAS_PERIODO) {
+			throw new IllegalArgumentException("O período personalizado deve ter no máximo 365 dias");
+		}
+		if (dataFim.isAfter(ultimaCompetencia)) {
+			throw new IllegalArgumentException("dataFim não pode ser posterior à última competência publicada: " + ultimaCompetencia);
+		}
+		LocalDate limiteInicio = ultimaCompetencia.minusDays(MAX_DIAS_PERIODO - 1L);
+		if (dataInicio.isBefore(limiteInicio)) {
+			throw new IllegalArgumentException("dataInicio não pode ser anterior ao limite disponível: " + limiteInicio);
+		}
+		return new PeriodoConsulta(dataInicio, dataFim, Math.toIntExact(dias), true);
 	}
 
 	public static TipoTerritorio validarTipoTerritorio(String tipo) {

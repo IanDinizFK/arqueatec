@@ -138,4 +138,21 @@ class ConsultaFocosMapaServiceTest {
 		assertThatThrownBy(() -> service.consultarFocos("25", 30, 7, "-38.9,-8.4,-34.7,-6.0"))
 				.isInstanceOf(QueimadasDataUnavailableException.class);
 	}
+
+	@Test
+	void deveConsultarMapaComLimitesInclusivosDoPeriodoPersonalizado() {
+		when(retratoRepository.buscarPorFonteCodigoComLote("INPE")).thenReturn(Optional.of(retrato));
+		when(focoRepository.contarFocosNoBbox(any(), any(), any(), any(), any(), any(), any()))
+				.thenReturn(0L);
+		when(focoRepository.buscarPontosNoBbox(any(), any(), any(), any(), any(), any(), any(), any()))
+				.thenReturn(List.of());
+
+		service.consultarFocos("25", 30, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 31),
+				10, "-38.9,-8.4,-34.7,-6.0");
+
+		verify(focoRepository).contarFocosNoBbox(
+				any(), any(), any(), any(),
+				eq(Instant.parse("2026-08-01T00:00:00Z")),
+				eq(Instant.parse("2026-09-01T00:00:00Z")), eq("25"));
+	}
 }

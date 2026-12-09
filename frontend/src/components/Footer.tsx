@@ -11,21 +11,26 @@ import {
 } from "@mui/material";
 import Grid from "@mui/material/GridLegacy";
 import { LinkedIn, Instagram, Email } from "@mui/icons-material";
-import logo from "../assets/logo.png";
+import { BrandLogo } from "./common/BrandLogo";
 import { MAIN_NAVIGATION_ITEMS, CONTACT_INFO } from "../config/navigation";
+import { getLocalizedPath } from "../i18n/locales";
+import { useI18n } from "../i18n/useI18n";
+import { ax } from "../theme";
 
 const Footer: React.FC = () => {
   const year = new Date().getFullYear();
+  const { locale, t } = useI18n();
 
   return (
     <Box
       component="footer"
       sx={{
-        bgcolor: "#ffffff",
-        color: "text.primary",
+        bgcolor: ax.bgAlt,
+        color: ax.text,
         py: { xs: 5, md: 6 },
         mt: "auto",
-        borderTop: (theme) => `1px solid ${theme.palette.divider}`,
+        borderTop: "1px solid",
+        borderColor: ax.border,
         width: "100%",
       }}
     >
@@ -40,36 +45,23 @@ const Footer: React.FC = () => {
             <Box sx={{ display: "flex", alignItems: "center" }}>
               <Box
                 component={RouterLink}
-                to="/home"
-                aria-label="Arqueatec - Ir para início"
+                to={getLocalizedPath("/home", locale)}
+                aria-label={`${t("common.logoAlt")} - ${t("common.home")}`}
                 sx={{
                   display: "inline-flex",
                   alignItems: "center",
                   "&:focus-visible": {
-                    outline: "2px solid #1976d2",
+                    outline: `2px solid ${ax.focus}`,
                     outlineOffset: 4,
                     borderRadius: 1,
                   },
                 }}
               >
-                <Box
-                  component="img"
-                  src={logo}
-                  alt="ArqueaTec"
-                  width={142}
-                  height={80}
-                  loading="lazy"
-                  sx={{
-                    height: { xs: 64, md: 80 },
-                    width: "auto",
-                    aspectRatio: "666 / 375",
-                    display: "block",
-                  }}
-                />
+                <BrandLogo alt={t("common.logoAlt")} width={142} height={80} loading="lazy" sx={{ height: { xs: 64, md: 80 } }} />
               </Box>
             </Box>
             <Typography variant="body2" sx={{ mt: 2, color: "text.secondary", lineHeight: 1.6, textWrap: "pretty" }}>
-              Soluções dedicadas em nanotecnologia para o Agronegócio e Meio Ambiente, impulsionando inovação, sustentabilidade e proteção no campo.
+              {t("footer.tagline")}
             </Typography>
           </Grid>
 
@@ -100,15 +92,15 @@ const Footer: React.FC = () => {
                   component="h2"
                   sx={{ textWrap: "balance" }}
                 >
-                  Links Rápidos
+                  {t("footer.quickLinks")}
                 </Typography>
-                <Box component="nav" aria-label="Links rápidos do rodapé">
+                <Box component="nav" aria-label={t("footer.quickLinksLabel")}>
                   <Stack spacing={1} sx={{ mt: 1.5 }}>
                     {MAIN_NAVIGATION_ITEMS.map((item) => (
                       <Link
                         key={item.path}
                         component={RouterLink}
-                        to={item.path}
+                        to={getLocalizedPath(item.path, locale)}
                         color="inherit"
                         underline="hover"
                         sx={{
@@ -116,15 +108,15 @@ const Footer: React.FC = () => {
                           color: "text.secondary",
                           py: 0.5,
                           display: "inline-block",
-                          "&:hover": { color: "primary.main" },
+                          "&:hover": { color: ax.accentText },
                           "&:focus-visible": {
-                            outline: "2px solid #1976d2",
+                            outline: `2px solid ${ax.focus}`,
                             outlineOffset: 2,
                             borderRadius: 0.5,
                           },
                         }}
                       >
-                        {item.label}
+                        {t(`nav.${item.translationKey}` as "nav.home" | "nav.about" | "nav.technology" | "nav.field" | "nav.fires" | "nav.contact")}
                       </Link>
                     ))}
                   </Stack>
@@ -160,7 +152,7 @@ const Footer: React.FC = () => {
                   component="h2"
                   sx={{ textWrap: "balance" }}
                 >
-                  Conecte-se Conosco
+                  {t("footer.connect")}
                 </Typography>
                 <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
                   <IconButton
@@ -168,14 +160,14 @@ const Footer: React.FC = () => {
                     href={CONTACT_INFO.linkedin}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label="Perfil da Arqueatec no LinkedIn (abre em nova aba)"
+                    aria-label={t("footer.linkedin")}
                     sx={{
                       minWidth: 44,
                       minHeight: 44,
                       color: "text.primary",
-                      "&:hover": { color: "primary.main" },
+                      "&:hover": { color: ax.accentText },
                       "&:focus-visible": {
-                        outline: "2px solid #1976d2",
+                        outline: `2px solid ${ax.focus}`,
                         outlineOffset: 2,
                       },
                     }}
@@ -187,14 +179,14 @@ const Footer: React.FC = () => {
                     href={CONTACT_INFO.instagram}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label="Perfil da Arqueatec no Instagram (abre em nova aba)"
+                    aria-label={t("footer.instagram")}
                     sx={{
                       minWidth: 44,
                       minHeight: 44,
                       color: "text.primary",
-                      "&:hover": { color: "primary.main" },
+                      "&:hover": { color: ax.accentText },
                       "&:focus-visible": {
-                        outline: "2px solid #1976d2",
+                        outline: `2px solid ${ax.focus}`,
                         outlineOffset: 2,
                       },
                     }}
@@ -204,14 +196,14 @@ const Footer: React.FC = () => {
                   <IconButton
                     component="a"
                     href={`mailto:${CONTACT_INFO.email}`}
-                    aria-label={`Enviar e-mail para ${CONTACT_INFO.email}`}
+                    aria-label={t("footer.email", { email: CONTACT_INFO.email })}
                     sx={{
                       minWidth: 44,
                       minHeight: 44,
                       color: "text.primary",
-                      "&:hover": { color: "primary.main" },
+                      "&:hover": { color: ax.accentText },
                       "&:focus-visible": {
-                        outline: "2px solid #1976d2",
+                        outline: `2px solid ${ax.focus}`,
                         outlineOffset: 2,
                       },
                     }}
@@ -225,9 +217,9 @@ const Footer: React.FC = () => {
                     color="inherit"
                     underline="hover"
                     sx={{
-                      "&:hover": { color: "primary.main" },
+                      "&:hover": { color: ax.accentText },
                       "&:focus-visible": {
-                        outline: "2px solid #1976d2",
+                        outline: `2px solid ${ax.focus}`,
                         outlineOffset: 2,
                       },
                     }}
@@ -250,7 +242,7 @@ const Footer: React.FC = () => {
       >
         <Box sx={{ textAlign: "center" }}>
           <Typography variant="body2" color="text.secondary">
-            © {year} ArqueaTec. Todos os direitos reservados.
+            {t("footer.rights", { year })}
           </Typography>
         </Box>
       </Container>

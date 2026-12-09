@@ -23,6 +23,7 @@ export const QueimadasPage: React.FC = () => {
     territorioId,
     isDefaultFilters,
     setJanelaDias,
+    setPeriodoPersonalizado,
     setEstadoId,
     setMunicipioId,
     selecionarMunicipio,
@@ -55,11 +56,13 @@ export const QueimadasPage: React.FC = () => {
           territorioId={territorioId}
           isDefaultFilters={isDefaultFilters}
           onJanelaChange={setJanelaDias}
+          onPeriodoPersonalizadoChange={setPeriodoPersonalizado}
           onEstadoChange={setEstadoId}
           onMunicipioChange={setMunicipioId}
           onVoltarBrasil={voltarParaBrasil}
           onVoltarEstado={voltarParaEstado}
           onResetFilters={resetFilters}
+          ultimaDataDisponivel={dataAtualizacao?.data ?? dataAtualizacao?.competencia}
         />
 
         {/* 3. Indicador de defasagem e intervalo efetivo da janela (AC-002, AC-007) */}
@@ -67,6 +70,7 @@ export const QueimadasPage: React.FC = () => {
           atualizacao={dataAtualizacao}
           janela={painel?.janela}
           isFetching={isFetching}
+          personalizado={Boolean(filters.dataInicio && filters.dataFim)}
         />
 
         {/* 4. Estado de carregamento ou erro */}

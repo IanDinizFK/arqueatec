@@ -23,7 +23,11 @@ FROM nginx:alpine
 COPY --from=builder /app/dist /usr/share/nginx/html/
 
 # Copia a configuração SPA do Nginx no mesmo nível
-COPY nginx-react.conf /etc/nginx/conf.d/default.conf
+COPY .devops/nginx-react.conf /etc/nginx/conf.d/default.conf
+COPY .devops/nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf
+
+# Gera a configuração pública do frontend a partir do .env da VM ao iniciar o container.
+COPY .devops/runtime-config.template.js /etc/nginx/templates/runtime-config.js.template
 
 EXPOSE 80
 

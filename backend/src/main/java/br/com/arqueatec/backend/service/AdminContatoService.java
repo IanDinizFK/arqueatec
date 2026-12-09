@@ -6,6 +6,7 @@ import br.com.arqueatec.backend.domain.contato.*;
 import br.com.arqueatec.backend.exception.*;
 import br.com.arqueatec.backend.repository.EmailOutboxRepository;
 import br.com.arqueatec.backend.repository.SolicitacaoContatoRepository;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,8 +27,9 @@ public class AdminContatoService {
 			AuditoriaService auditoriaService, Clock clock) { this.repository=repository; this.outboxRepository=outboxRepository; this.auditoriaService=auditoriaService; this.clock=clock; }
 
 	@Transactional(readOnly=true)
-	public Page<SolicitacaoContato> listar(StatusAtendimento status, StatusEmail emailStatus, Instant inicio, Instant fim, Pageable pageable) {
-		Page<SolicitacaoContato> page = repository.buscarAdmin(status,emailStatus,inicio,fim,pageable);
+	public Page<SolicitacaoContato> listar(StatusAtendimento status, StatusEmail emailStatus, MotivoContato motivo, PerfilContato perfil, Instant inicio, Instant fim, Pageable pageable) {
+		validarPeriodo(inicio,fim);
+		Page<SolicitacaoContato> page = repository.buscarAdmin(status,emailStatus,motivo,perfil,inicio,fim,pageable);
 		page.forEach(this::inicializarDetalhes);
 		return page;
 	}
@@ -37,6 +39,7 @@ public class AdminContatoService {
 	public SolicitacaoContato alterarStatus(UUID protocolo, StatusAtendimento status, long versao, Long autorId) {
 		SolicitacaoContato contato=buscar(protocolo); if(contato.getVersao()!=versao) throw new ContatoVersionConflictException();
 		contato.alterarStatus(status,autorId,clock.instant());
+		try { repository.saveAndFlush(contato); } catch(ObjectOptimisticLockingFailureException exception) { throw new ContatoVersionConflictException(); }
 		auditoriaService.registrar(autorId,"solicitacao_contato",contato.getId(),AcaoAuditoria.ALTERAR_STATUS,ResultadoAuditoria.SUCESSO,List.of("status_atendimento"));
 		return contato;
 	}
@@ -46,5 +49,6 @@ public class AdminContatoService {
 		try { outbox.reprocessar(clock.instant()); } catch(IllegalStateException exception) { throw new ContatoEmailStateException(); }
 		auditoriaService.registrar(autorId,"solicitacao_contato",outbox.getSolicitacao().getId(),AcaoAuditoria.REPROCESSAR,ResultadoAuditoria.SUCESSO,List.of("status_email"));
 	}
+	private static void validarPeriodo(Instant inicio, Instant fim) { if(inicio!=null && fim!=null && inicio.isAfter(fim)) throw new ContatoRejeitadoException(); }
 	private void inicializarDetalhes(SolicitacaoContato contato) { contato.getProdutos().size(); contato.getConsentimento().getVersaoAviso(); }
 }

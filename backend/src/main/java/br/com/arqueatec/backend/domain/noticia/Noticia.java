@@ -12,6 +12,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -19,6 +23,9 @@ import jakarta.persistence.Version;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -50,8 +57,25 @@ public class Noticia {
 	@Column(name = "ds_resumo", nullable = false, length = 600)
 	private String resumo;
 
+	@Column(name = "ds_contexto_publicacao", length = 600)
+	private String contextoPublicacao;
+
 	@Column(name = "tx_conteudo", nullable = false, columnDefinition = "TEXT")
 	private String conteudo;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "ds_formato_conteudo", nullable = false, length = 20)
+	private FormatoConteudo formatoConteudo = FormatoConteudo.TEXTO;
+
+	/**
+	 * Figuras do corpo (spec 026). Carregadas junto da notícia (subselect) porque o mapeamento HTTP
+	 * acontece fora da transação ({@code open-in-view: false}).
+	 */
+	@OneToMany(mappedBy = "noticia", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true,
+			fetch = FetchType.EAGER)
+	@Fetch(FetchMode.SUBSELECT)
+	@OrderBy("posicao ASC")
+	private List<NoticiaImagemConteudo> imagensConteudo = new ArrayList<>();
 
 	@Column(name = "dt_publicacao")
 	private Instant publicacao;
@@ -152,6 +176,31 @@ public class Noticia {
 		this.ordem = validarOrdem(ordem);
 		this.atualizadoPor = Objects.requireNonNull(autorId, "autorId");
 		validarEstadoEditorial(Objects.requireNonNull(agora, "agora"));
+	}
+
+	/**
+	 * Define o formato do corpo e sincroniza as imagens das figuras na ordem em que aparecem.
+	 * A sincronização reaproveita as posições existentes para não violar a unicidade
+	 * (notícia, posição) durante o flush.
+	 */
+	public void definirFormatoConteudo(FormatoConteudo formato, List<Imagem> imagensDoCorpo) {
+		this.formatoConteudo = Objects.requireNonNull(formato, "formato");
+		List<Imagem> imagens = formato == FormatoConteudo.TEXTO ? List.of()
+				: List.copyOf(Objects.requireNonNull(imagensDoCorpo, "imagensDoCorpo"));
+		if (imagens.size() > 10) {
+			throw new IllegalArgumentException("imagens do conteúdo acima do limite");
+		}
+		for (int posicao = 0; posicao < imagens.size(); posicao++) {
+			Imagem imagem = imagens.get(posicao);
+			if (posicao < imagensConteudo.size()) {
+				imagensConteudo.get(posicao).substituirImagem(imagem);
+			} else {
+				imagensConteudo.add(new NoticiaImagemConteudo(this, posicao, imagem));
+			}
+		}
+		while (imagensConteudo.size() > imagens.size()) {
+			imagensConteudo.remove(imagensConteudo.size() - 1);
+		}
 	}
 
 	/** Publica o conteúdo usando a data já informada ou o instante atual. */
@@ -284,7 +333,14 @@ public class Noticia {
 	public String getTag() { return tag; }
 	public String getTitulo() { return titulo; }
 	public String getResumo() { return resumo; }
+	public String getContextoPublicacao() { return contextoPublicacao; }
+	public void definirContextoPublicacao(String contexto) {
+		if (contexto != null && contexto.length() > 600) throw new IllegalArgumentException("contextoPublicacao inválido");
+		this.contextoPublicacao = contexto == null ? null : contexto.trim();
+	}
 	public String getConteudo() { return conteudo; }
+	public FormatoConteudo getFormatoConteudo() { return formatoConteudo; }
+	public List<NoticiaImagemConteudo> getImagensConteudo() { return Collections.unmodifiableList(imagensConteudo); }
 	public Instant getPublicacao() { return publicacao; }
 	public Imagem getImagem() { return imagem; }
 	public Long getImagemId() { return imagem == null ? null : imagem.getId(); }

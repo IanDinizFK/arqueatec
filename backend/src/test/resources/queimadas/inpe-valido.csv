@@ -1,0 +1,4 @@
+lat,lon,data_hora_gmt,satelite,municipio_id,estado_id,municipio,estado,numero_dias_sem_chuva,precipitacao,risco_fogo,frp,id
+-7.1150,-34.8631,2026-09-09 15:30:00,AQUA_M-T,2507507,25,JOÃO PESSOA,PARAÍBA,5,0.0,0.85,15.4,a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+-7.2200,-35.8800,2026-09-09 16:45:00,NOAA-20,2504009,25,CAMPINA GRANDE,PARAÍBA,12,0.0,0.92,,
+-7.0500,-35.1200,2026-09-09 17:00:00,TERRA_M-M,2513703,25,SANTA RITA,PARAÍBA,,,,18.2,e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b

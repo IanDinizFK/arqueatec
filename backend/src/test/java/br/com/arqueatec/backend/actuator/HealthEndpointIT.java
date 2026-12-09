@@ -46,7 +46,9 @@ class HealthEndpointIT extends PostgresIntegrationTest {
 	void deveIndicarReadinessComPostgresSemDetalhesDeConexao() throws Exception {
 		mockMvc.perform(get("/actuator/health/readiness"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.status").value("UP"))
+				// Sem coleta de queimadas publicada no banco de teste: SEM_DADOS não derruba a readiness.
+				.andExpect(jsonPath("$.status").value(org.hamcrest.Matchers.oneOf("UP", "SEM_DADOS")))
+				.andExpect(jsonPath("$.components.db.status").value("UP"))
 				.andExpect(jsonPath("$.components.imageStorage.status").value("UP"))
 				.andExpect(jsonPath("$.components.db.details").doesNotExist())
 				.andExpect(jsonPath("$.components.db.details.url").doesNotExist());

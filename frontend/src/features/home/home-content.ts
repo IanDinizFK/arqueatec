@@ -70,24 +70,11 @@ export interface HomePartnerItem {
   readonly highlight?: string;
 }
 
-export interface HomeNewsItem {
-  readonly id: string;
-  readonly tag: string;
-  readonly date?: string;
-  readonly title: string;
-  readonly excerpt: string;
-  readonly fullContent?: string;
-  readonly image: string;
-  readonly alt: string;
-  readonly href: string;
-}
-
 export type BenefitItem = HomeBenefitItem;
 export type CertificationItem = HomeCertificationItem;
 export type HowItWorksStep = HomeHowItWorksStep;
 export type HowItWorksItem = HomeHowItWorksStep;
 export type PartnerItem = HomePartnerItem;
-export type NewsItem = HomeNewsItem;
 
 export interface HomeContent {
   readonly hero: HomeHeroContent;
@@ -105,7 +92,6 @@ export interface HomeContent {
   readonly certifications: readonly HomeCertificationItem[];
   readonly howItWorks: readonly HomeHowItWorksStep[];
   readonly partners: readonly HomePartnerItem[];
-  readonly news: readonly HomeNewsItem[];
   readonly fieldHighlight: HomeHighlight;
   readonly connection: {
     readonly eyebrow: string;
@@ -253,7 +239,7 @@ export const HOME_APPROVED_CONTENT: HomeContent = {
       title: "ABNT NBR 15088:2022",
       description:
         "Ensaios de toxicidade aguda com o peixe Danio rerio, atestando a inocuidade e a preservação da fauna aquática.",
-      institution: "Laboratório em análise",
+      institution: "Laboratório Certificado (análise em andamento)",
     },
     {
       id: "cert-nbr-12648",
@@ -261,7 +247,7 @@ export const HOME_APPROVED_CONTENT: HomeContent = {
       title: "ABNT NBR 12648:2023",
       description:
         "Ensaios de toxicidade com a alga Raphidocelis subcapitata (P. subcapitata), atestando a inocuidade e a preservação dos organismos primários aquáticos.",
-      institution: "Laboratório em análise",
+      institution: "Laboratório Certificado (análise em andamento)",
     },
     {
       id: "cert-nbr-15411",
@@ -269,7 +255,7 @@ export const HOME_APPROVED_CONTENT: HomeContent = {
       title: "ABNT NBR 15411-3:2021",
       description:
         "Ensaios de toxicidade aguda com a bactéria luminescente Vibrio fischeri, atestando a inocuidade e a integridade microbiológica.",
-      institution: "Laboratório em análise",
+      institution: "Laboratório Certificado (análise em andamento)",
     },
     {
       id: "cert-oecd-207",
@@ -277,7 +263,7 @@ export const HOME_APPROVED_CONTENT: HomeContent = {
       title: "OECD 207",
       description:
         "Ensaios de toxicidade aguda em minhocas (Eisenia andrei), comprovando a segurança e a integridade biológica do solo.",
-      institution: "Laboratório em análise",
+      institution: "Laboratório Certificado (análise em andamento)",
     },
     {
       id: "cert-oecd-214",
@@ -285,7 +271,7 @@ export const HOME_APPROVED_CONTENT: HomeContent = {
       title: "OECD 214",
       description:
         "Ensaios de toxicidade aguda por contato em abelhas africanizadas (Apis mellifera), atestando a inocuidade e a preservação dos polinizadores.",
-      institution: "Laboratório em análise",
+      institution: "Laboratório Certificado (análise em andamento)",
     },
   ],
   howItWorks: [
@@ -350,70 +336,15 @@ export const HOME_APPROVED_CONTENT: HomeContent = {
       highlight: "Desenvolvimento Bioquímico Acelerado",
     },
   ],
-  news: [
-    {
-      id: "noticia-missao-espanha",
-      tag: "Expansão Global",
-      date: "12 de agosto de 2026",
-      title: "Missão Global.PE Espanha: Arqueatec Leva NoFire à Europa",
-      excerpt:
-        "Aprovada no Edital FACEPE 22/2026, a Arqueatec embarca em setembro para missão na Andaluzia (Málaga, Sevilha e Granada) contra incêndios florestais.",
-      fullContent:
-        "Em julho de 2026, a Espanha decretou, pela primeira vez na história, estado de emergência nacional por incêndios florestais. Mais de 100 mil hectares queimados. Milhares de pessoas evacuadas.\n\nDo outro lado do Atlântico, em Recife, passamos os últimos anos desenvolvendo uma resposta: o NOFIRE, um nanobiogel retardante de chamas que cria uma barreira protetora sobre a vegetação, ativa por até 24h e que apaga fogo em menos tempo, usando menos água.\n\nAgora essas duas histórias se cruzam: a Arqueatec foi aprovada no Edital nº 22/2026 da FACEPE — Global.PE: Espanha. Em setembro, embarcamos para uma missão de imersão na Andaluzia: Málaga, Sevilla e Granada, com participação na Feira AI – Andalus Innovation Venture e reuniões com parques tecnológicos, universidades e potenciais parceiros de distribuição.",
-      image: "/assets/news/news-missao-espanha.jpg",
-      alt: "Missão Global.PE Espanha - NoFire aprovado FACEPE 22/2026",
-      href: "/fale-com-a-arqueatec",
-    },
-
-    {
-      id: "noticia-premio-fortec",
-      tag: "Premiação Nacional",
-      date: "21 de julho de 2026",
-      title: "UFPE Vence o Prêmio Fortec de Inovação 2026 com o Caso NoFire",
-      excerpt:
-        "Premiação nacional reconhece a patente do NoFire, desenvolvida no BSTR/UFPE pelo prof. Severino Alves Jr. e transferida para a startup Arqueatec.",
-      fullContent:
-        "A UFPE venceu o Prêmio Fortec de Inovação 2026 com o caso “NoFire: retardantes de chamas à base de biogel”. A premiação, na categoria Patente Concedida ou Pedido de Patente, foi entregue durante o XX Encontro Nacional do Fórum Nacional de Gestores de Inovação e Transferência de Tecnologia (Fortec), principal fórum brasileiro voltado à gestão da inovação, propriedade intelectual e transferência de tecnologia.\n\nO NoFire é resultado dos estudos conduzidos pelo professor Severino Alves Júnior, líder do Laboratório de Terras Raras (BSTR), do Departamento de Química Fundamental (DQF), do Centro de Ciências Exatas e da Natureza (CCEN). O desenvolvimento da tecnologia é fruto da produção científica realizada na UFPE, apoiada pelas ações da Pró-Reitoria de Pesquisa e Inovação (Propesqi) voltadas ao fortalecimento da pesquisa e ao suporte aos pesquisadores. Após o desenvolvimento da tecnologia, o passo seguinte foi transformar o conhecimento em oportunidade de inovação.\n\nFoi nesse contexto que José Yago Rodrigues, egresso do doutorado no DQF, fundou a Arqueatec, startup criada para levar a tecnologia desenvolvida na UFPE para o mercado. O crescimento da empresa ocorreu dentro do ecossistema de inovação da Universidade, uma vez que a Arqueatec participou do programa de pré-incubação, foi incubada pelo Parque Tecnológico e Científico da UFPE (Parque.TeC) e, após consolidar seu modelo de negócio e alcançar maturidade empresarial e financeira, tornou-se empresa associada ao Parque.TeC.\n\nO processo para levar a inovação para o mercado contou com o apoio da Diretoria de Inovação (Dine) da Universidade. A unidade foi responsável pela proteção da propriedade intelectual da tecnologia, pela gestão do ativo tecnológico e pela negociação e formalização do contrato de licenciamento para a Arqueatec, viabilizando a transferência da tecnologia desenvolvida na UFPE para o setor produtivo. Para Giovannia Pereira, diretora de Inovação da UFPE, a escolha do NoFire refletiu a força desse percurso.",
-      image: "/assets/news/news-premio-fortec.jpg",
-      alt: "Premiação Fortec 2026 - Política de Inovação da UFPE e Arqueatec com o NoFire",
-      href: "/quem-somos",
-    },
-    {
-      id: "noticia-frontier-tech-hub",
-      tag: "Escala & Inovação",
-      date: "29 de maio de 2026",
-      title: "Arqueatec Selecionada para a Fase de Scale-Up do Frontier Tech Hub",
-      excerpt:
-        "Fomos selecionados para a fase de scale-up do conceituado programa internacional de inovação tecnológica da FCDO / UK Government.",
-      fullContent:
-        "Estamos entusiasmados em anunciar que fomos selecionados para a fase de scale-up do Frontier Tech Hub, programa da FCDO / UK Government.\nParabéns a todo o time da Arqueatec e seus apoiadores!",
-      image: "/assets/news/news-frontier-tech-hub.jpg",
-      alt: "Aprovados Frontier Tech Hub Scale-Up Phase Maio a Dezembro 2026",
-      href: "/quem-somos",
-    },
-    {
-      id: "noticia-certificacao-nbr17044",
-      tag: "Certificação",
-      date: "11 de julho de 2025",
-      title: "NoFire Conquista Certificação ABNT NBR 17044:2022",
-      excerpt:
-        "Nosso nanobiogel antichamas acaba de conquistar a certificação NBR 17044:2022, atestando eficácia, biodegradabilidade e segurança técnica na prevenção de incêndios.",
-      fullContent:
-        "É com grande orgulho que anunciamos que o NoFire, nosso nanobiogel antichamas, acaba de conquistar a certificação NBR 17044:2022! 🔥\nEssa norma brasileira atesta a eficácia e segurança de produtos para prevenção de incêndios, reforçando o compromisso da ArqueaTEC com soluções sustentáveis, inovadoras e de alta performance.\nComprovadamente eficaz, biodegradável e seguro para o meio ambiente, o NoFire avança mais um passo em direção ao mercado com credibilidade e respaldo técnico.",
-      image: "/assets/news/news-nbr-17044.jpg",
-      alt: "NoFire Conquista Certificação NBR 17044/2022",
-      href: "/tecnologia-exclusiva",
-    },
-  ],
   fieldHighlight: {
     id: "resultados-campo",
-    eyebrow: "Campo em Destaque",
-    title: "Resultados em Campo",
+    eyebrow: "Protocolo em campo",
+    title: "NoFire no III Estágio de Combate a Incêndio Florestal",
     description:
-      "Acompanhe o comportamento da tecnologia NoFire aplicada em propriedades e condições operacionais reais, garantindo proteção de perímetros e safras.",
+      "Veja o registro da atividade realizada com o 3º Comando Regional de Bombeiro Militar, em Patos (PB), sob vegetação seca, terreno inclinado e temperaturas acima de 35 °C.",
     href: "/resultados-em-campo",
     status: "published",
-    actionLabel: "Ver Resultados em Campo",
+    actionLabel: "Ver registro e vídeo",
   },
   connection: {
     eyebrow: "Conexão Institucional",

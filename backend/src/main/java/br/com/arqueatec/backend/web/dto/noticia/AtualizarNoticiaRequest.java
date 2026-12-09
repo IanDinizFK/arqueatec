@@ -1,6 +1,7 @@
 package br.com.arqueatec.backend.web.dto.noticia;
 
 import br.com.arqueatec.backend.domain.noticia.EstadoEditorial;
+import br.com.arqueatec.backend.domain.noticia.FormatoConteudo;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
@@ -17,14 +18,16 @@ public record AtualizarNoticiaRequest(
 		@NotBlank @Size(max = 80) String tag,
 		@NotBlank @Size(max = 200) String titulo,
 		@NotBlank @Size(max = 600) String resumo,
-		@NotBlank String conteudo,
+		@NotBlank @Size(max = 200_000) String conteudo,
 		Instant dataPublicacao,
 		UUID imagemPublicId,
 		@Size(max = 300) String imagemAlt,
 		@Size(max = 500) @Pattern(regexp = NoticiaRequestValidation.DESTINO_PATTERN) String destino,
 		@PositiveOrZero Integer ordem,
 		EstadoEditorial estado,
-		@NotNull @PositiveOrZero Long versao) {
+		@NotNull @PositiveOrZero Long versao,
+		FormatoConteudo formatoConteudo,
+		@Size(max = 600) String contextoPublicacao) {
 
 	public AtualizarNoticiaRequest {
 		slug = NoticiaRequestValidation.textoOuNulo(slug);
@@ -36,6 +39,21 @@ public record AtualizarNoticiaRequest(
 		destino = NoticiaRequestValidation.textoOuNulo(destino);
 		ordem = ordem == null ? 0 : ordem;
 		estado = estado == null ? EstadoEditorial.RASCUNHO : estado;
+		// null = manter o formato atual da notícia (não rebaixa DOCUMENTO_V1 para TEXTO).
+	}
+
+	public AtualizarNoticiaRequest(String slug, String tag, String titulo, String resumo, String conteudo,
+            Instant dataPublicacao, UUID imagemPublicId, String imagemAlt, String destino, Integer ordem,
+            EstadoEditorial estado, Long versao, FormatoConteudo formatoConteudo) {
+        this(slug, tag, titulo, resumo, conteudo, dataPublicacao, imagemPublicId, imagemAlt, destino, ordem, estado, versao, formatoConteudo, null);
+    }
+
+	/** Compatível com clientes anteriores à spec 026: conteúdo em texto puro. */
+	public AtualizarNoticiaRequest(String slug, String tag, String titulo, String resumo, String conteudo,
+			Instant dataPublicacao, UUID imagemPublicId, String imagemAlt, String destino, Integer ordem,
+			EstadoEditorial estado, Long versao) {
+		this(slug, tag, titulo, resumo, conteudo, dataPublicacao, imagemPublicId, imagemAlt, destino, ordem,
+				estado, versao, null);
 	}
 
 	/** Atalho para alteração sem modificar o estado editorial. */

@@ -1,92 +1,57 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import ResultadosEmCampo from "./ResultadosEmCampo";
 
-describe("ResultadosEmCampo page component", () => {
-  it("deve renderizar o título principal H1 e o badge institucional", () => {
-    render(
-      <MemoryRouter>
-        <ResultadosEmCampo />
-      </MemoryRouter>
-    );
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <ResultadosEmCampo />
+    </MemoryRouter>,
+  );
 
-    const mainHeading = screen.getByRole("heading", { level: 1 });
-    expect(mainHeading).toBeInTheDocument();
-    expect(mainHeading).toHaveTextContent(/resultados em campo/i);
+describe("ResultadosEmCampo", () => {
+  it("abre com uma narrativa editorial baseada em registros reais", () => {
+    renderPage();
 
-    expect(screen.getByText(/transparência metodológica & rigor técnico/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /do laboratório para o campo/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /aplicação do nofire em lavoura com pulverização mecanizada/i }),
+    ).toHaveAttribute("src", "/assets/field/aplicacao-nofire.png");
+    expect(screen.getAllByText(/3º comando regional/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("20")).toBeInTheDocument();
+    expect(screen.getByText("< 7%")).toBeInTheDocument();
+    expect(screen.getByText("> 35 °C")).toBeInTheDocument();
   });
 
-  it("deve renderizar os registros aprovados com protocolo antes do resultado (AC-001, AC-002)", () => {
-    render(
-      <MemoryRouter>
-        <ResultadosEmCampo />
-      </MemoryRouter>
-    );
+  it("diferencia protocolo e demonstração com texto", () => {
+    renderPage();
 
-    // Seção H2
-    expect(
-      screen.getByRole("heading", { level: 2, name: /protocolos de campo autorizados/i })
-    ).toBeInTheDocument();
-
-    // H3 dos registros
-    expect(
-      screen.getByRole("heading", {
-        level: 3,
-        name: /demonstração controlada em faixa de aceiro de biomassa/i,
-      })
-    ).toBeInTheDocument();
-
-    // Protocolos explícitos (cenário, método, limitações)
-    expect(screen.getAllByText(/cenário & condições do terreno/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/método de aplicação/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/limitações e condições de interpretação/i).length).toBeGreaterThan(0);
-
-    // Tipos textuais explícitos (não apenas cor)
-    expect(screen.getByText("Demonstração Controlada")).toBeInTheDocument();
-    expect(screen.getAllByText("Teste Padronizado").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Protocolo em campo")).toBeInTheDocument();
+    expect(screen.getByText("Aplicação demonstrativa")).toBeInTheDocument();
+    expect(screen.getAllByText(/como interpretar este registro/i)).toHaveLength(2);
   });
 
-  it("não deve renderizar iframes de vídeo quebrados ou com VIDEO_ID (AC-004, AC-005)", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <ResultadosEmCampo />
-      </MemoryRouter>
-    );
+  it("não cria iframe antes da ação nem placeholder técnico", () => {
+    const { container } = renderPage();
 
     expect(container.querySelector("iframe")).toBeNull();
     expect(screen.queryByText(/VIDEO_ID/i)).toBeNull();
+    expect(screen.getAllByText(/o player do youtube só é carregado após sua ação/i).length).toBeGreaterThan(0);
   });
 
-  it("deve renderizar o estado de homologação audiovisual neutro (AC-005)", () => {
-    render(
-      <MemoryRouter>
-        <ResultadosEmCampo />
-      </MemoryRouter>
-    );
+  it("mantém origem, incubação e apoios identificados", () => {
+    renderPage();
 
-    expect(screen.getByText(/registros audiovisuais em validação técnica/i)).toBeInTheDocument();
-    expect(screen.getByText(/publicação condicionada à homologação técnica formal/i)).toBeInTheDocument();
+    expect(screen.getByText(/tecnologia desenvolvida na universidade federal de pernambuco/i)).toBeInTheDocument();
+    expect(screen.getByText(/incubascience\/cetene/i)).toBeInTheDocument();
+    expect(screen.getByText(/secti pernambuco, facepe, frontier tech hub/i)).toBeInTheDocument();
   });
 
-  it("deve conter CTA para Fale com a Arqueatec e Tecnologia Exclusiva (AC-006)", () => {
-    render(
-      <MemoryRouter>
-        <ResultadosEmCampo />
-      </MemoryRouter>
-    );
+  it("oferece caminhos para contato e tecnologia", () => {
+    renderPage();
 
-    const contatoCta = screen.getByRole("link", {
-      name: /fale com a arqueatec/i,
-    });
-    expect(contatoCta).toBeInTheDocument();
-    expect(contatoCta).toHaveAttribute("href", "/fale-com-a-arqueatec");
-
-    const techCta = screen.getByRole("link", {
-      name: /tecnologia exclusiva nofire/i,
-    });
-    expect(techCta).toBeInTheDocument();
-    expect(techCta).toHaveAttribute("href", "/tecnologia-exclusiva");
+    expect(screen.getByRole("link", { name: /fale com a arqueatec/i })).toHaveAttribute("href", "/fale-com-a-arqueatec");
+    expect(screen.getByRole("link", { name: /tecnologia exclusiva nofire/i })).toHaveAttribute("href", "/tecnologia-exclusiva");
   });
 });

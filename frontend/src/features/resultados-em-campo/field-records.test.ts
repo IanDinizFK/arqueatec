@@ -1,45 +1,44 @@
-import { describe, it, expect } from "vitest";
-import {
-  APPROVED_FIELD_RECORDS,
-  FIELD_PAGE_INTRO,
-  KIND_LABELS,
-} from "./field-records";
+import { describe, expect, it } from "vitest";
+import { FIELD_PAGE_INTRO, FIELD_RECORDS, KIND_LABELS } from "./field-records";
 
-describe("field-records catalog", () => {
-  it("deve conter introdução institucional com título e resumo", () => {
-    expect(FIELD_PAGE_INTRO.title).toBe("Resultados em Campo");
-    expect(FIELD_PAGE_INTRO.description.length).toBeGreaterThan(20);
-    expect(FIELD_PAGE_INTRO.badge).toBeTruthy();
+describe("catálogo de resultados em campo", () => {
+  it("apresenta a página com contexto e limites explícitos", () => {
+    expect(FIELD_PAGE_INTRO.title).toBe("Do laboratório para o campo");
+    expect(FIELD_PAGE_INTRO.description).toMatch(/limites de cada experiência/i);
   });
 
-  it("deve mapear rótulos e descrições textuais para todas as três categorias (AC-002)", () => {
-    expect(KIND_LABELS.demonstration.label).toBe("Demonstração Controlada");
-    expect(KIND_LABELS.test.label).toBe("Teste Padronizado");
-    expect(KIND_LABELS.reportedResult.label).toBe("Resultado Comunicado");
+  it("distingue o protocolo de campo da aplicação demonstrativa", () => {
+    expect(KIND_LABELS.fieldTest).toBe("Protocolo em campo");
+    expect(KIND_LABELS.application).toBe("Aplicação demonstrativa");
   });
 
-  it("deve garantir que cada registro aprovado possua protocolo com cenário, método e limitações (AC-001)", () => {
-    for (const record of APPROVED_FIELD_RECORDS) {
-      expect(["demonstration", "test", "reportedResult"]).toContain(record.kind);
-      expect(record.scenario).toBeTruthy();
-      expect(record.method).toBeTruthy();
-      expect(record.limitations).toBeTruthy();
-      expect(record.sourceLabel).toBeTruthy();
-      expect(record.approvalState).toBe("approved");
-    }
+  it("registra somente os fatos fornecidos para o III ECIF", () => {
+    const ecif = FIELD_RECORDS.find((record) => record.id === "ecif-cbmpb-patos");
+
+    expect(ecif).toBeDefined();
+    expect(ecif?.location).toBe("Patos, Paraíba");
+    expect(ecif?.facts).toEqual([
+      { value: "20", label: "bombeiros militares participantes" },
+      { value: "< 7%", label: "umidade registrada no cenário" },
+      { value: "> 35 °C", label: "temperatura durante a atividade" },
+    ]);
+    expect(ecif?.media.youtubeId).toBe("SmSEZIfDxSU");
   });
 
-  it("deve garantir IDs exclusivos para todos os registros", () => {
-    const ids = APPROVED_FIELD_RECORDS.map((r) => r.id);
-    const unique = new Set(ids);
-    expect(unique.size).toBe(ids.length);
+  it("registra o segundo vídeo com o identificador público informado", () => {
+    const agricultural = FIELD_RECORDS.find((record) => record.id === "barreira-agricola");
+
+    expect(agricultural?.media.status).toBe("available");
+    expect(agricultural?.media.youtubeId).toBe("VpBuNGBXZSs");
   });
 
-  it("não deve conter números fictícios ou métricas não homologadas da versão legada (AC-003)", () => {
-    const jsonStr = JSON.stringify(APPROVED_FIELD_RECORDS).toLowerCase();
-    expect(jsonStr).not.toContain("3420");
-    expect(jsonStr).not.toContain("1870000");
-    expect(jsonStr).not.toContain("1280 ha");
-    expect(jsonStr).not.toContain("99.9%");
+  it("não contém as métricas simuladas da versão anterior", () => {
+    const content = JSON.stringify(FIELD_RECORDS).toLowerCase();
+
+    expect(content).not.toContain("3420");
+    expect(content).not.toContain("1870000");
+    expect(content).not.toContain("1280 ha");
+    expect(content).not.toContain("-61%");
+    expect(content).not.toContain("-63%");
   });
 });

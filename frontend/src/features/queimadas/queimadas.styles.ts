@@ -1,76 +1,78 @@
 import type { SxProps, Theme } from "@mui/material";
+import { ax } from "../../theme";
+import { FIRE_SCALE } from "../../theme/palette";
 
 /**
  * Paleta semântica e tokens de design para QueimadasR.
- * Derivada da identidade institucional azul da Arqueatec, com o coral térmico
- * reservado para ocorrências de fogo e ações prioritárias.
+ * Derivada da paleta oficial (src/theme/palette.ts): laranja NoFire reservado para
+ * ocorrências de fogo e ações prioritárias; superfícies seguem o modo claro/escuro.
  * com garantia rigorosa de contraste (WCAG 2.1 AA) e sinalização dupla (cor + texto/ícone).
  */
 export const QUEIMADAS_TOKENS = {
   colors: {
-    // Superfícies institucionais claras; o mapa preserva o contraste de instrumento.
-    canvasBg: "#F3F8FB",
-    surfaceCard: "#FFFFFF",
-    surfaceElevated: "#EAF3F8",
-    surfaceHover: "#DDECF4",
+    // Superfícies — seguem o modo claro/escuro global
+    canvasBg: ax.bgAlt,
+    surfaceCard: ax.surface,
+    surfaceElevated: ax.surfaceRaised,
+    surfaceHover: ax.accentTint,
 
     // Bordas e divisores sutis
-    borderSubtle: "rgba(13, 71, 105, 0.14)",
-    borderActive: "rgba(13, 71, 105, 0.30)",
-    borderHighlight: "#C94127",
+    borderSubtle: ax.border,
+    borderActive: ax.borderStrong,
+    borderHighlight: ax.fireSolid,
 
     // Tipografia em alto contraste
-    textPrimary: "#12344D",
-    textSecondary: "#49677A",
-    textMuted: "#647C8B",
-    textInverse: "#FFFFFF",
+    textPrimary: ax.text,
+    textSecondary: ax.textMuted,
+    textMuted: ax.textSubtle,
+    textInverse: ax.onFire,
 
-    // Acentos e interações
-    accentAmber: "#C94127",
-    accentAmberHover: "#A9321D",
-    accentCyan: "#1976D2",
-    accentFocus: "#0B6FA4",
+    // Acentos e interações (laranja NoFire para fogo, verde água para navegação)
+    accentAmber: ax.fireText,
+    accentAmberHover: ax.fireHover,
+    accentCyan: ax.accentText,
+    accentFocus: ax.focus,
 
     // Rampa térmica de 5 faixas de severidade de queimadas (acessível + rótulo textual)
     severity: {
       baixo: {
-        color: "#047857", // Esmeralda escura
+        color: FIRE_SCALE.baixo,
         label: "Baixo",
         min: 1,
         max: 10,
       },
       moderado: {
-        color: "#B45309", // Âmbar acessível em superfície clara
+        color: FIRE_SCALE.moderado,
         label: "Moderado",
         min: 11,
         max: 50,
       },
       elevado: {
-        color: "#C2410C", // Laranja fogo
+        color: FIRE_SCALE.elevado,
         label: "Elevado",
         min: 51,
         max: 200,
       },
       critico: {
-        color: "#DC2626", // Vermelho
+        color: FIRE_SCALE.critico,
         label: "Crítico",
         min: 201,
         max: 500,
       },
       extremo: {
-        color: "#991B1B", // Vermelho escuro / rubi
+        color: FIRE_SCALE.extremo,
         label: "Extremo",
         min: 501,
         max: Infinity,
       },
       zero: {
-        color: "#64748B", // Cinza neutro
+        color: FIRE_SCALE.semFocos,
         label: "Zero focos",
         min: 0,
         max: 0,
       },
       indisponivel: {
-        color: "#4B5563",
+        color: FIRE_SCALE.semFocos,
         label: "Indisponível",
       },
     },
@@ -88,7 +90,7 @@ export const QUEIMADAS_TOKENS = {
   // Acessibilidade e foco visível
   a11y: {
     minTouchTarget: 44, // WCAG 2.1 Target Size (44x44px)
-    focusOutline: "3px solid #0B6FA4",
+    focusOutline: `3px solid ${ax.focus}`,
     focusOutlineOffset: "2px",
   },
 } as const;
@@ -140,7 +142,7 @@ export const queimadasStyles = {
     border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
     borderRadius: 2,
     p: { xs: 2, sm: 2.5, md: 3 },
-    boxShadow: "0 12px 32px rgba(13, 71, 105, 0.08)",
+    boxShadow: `0 12px 32px ${ax.shadow}`,
     transition: "transform 0.15s ease, border-color 0.15s ease",
     "&:hover": {
       borderColor: QUEIMADAS_TOKENS.colors.borderActive,
@@ -176,7 +178,7 @@ export const queimadasStyles = {
     borderRadius: 2,
     overflow: "hidden",
     border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
-    backgroundColor: "#080C14",
+    backgroundColor: ax.inverseBg,
   } satisfies SxProps<Theme>,
 
   // Tabela acessível oculta para leitores de tela ou modo alternativo

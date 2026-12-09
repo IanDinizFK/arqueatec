@@ -3,17 +3,18 @@ package br.com.arqueatec.backend.web.dto.auth;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Par de tokens emitido pela autenticação ou pela rotação. */
+/**
+ * Access token emitido pela rotação. O novo refresh vai somente no cookie {@code HttpOnly};
+ * o usuário é devolvido para a SPA restaurar a sessão após recarregar a página (spec 025).
+ */
 public record TokenResponse(
 		String accessToken,
-		String refreshToken,
 		Instant accessTokenExpiresAt,
-		Instant refreshTokenExpiresAt) {
+		UsuarioAuthResponse usuario) {
 
 	public TokenResponse {
 		Objects.requireNonNull(accessToken, "accessToken");
-		Objects.requireNonNull(refreshToken, "refreshToken");
 		Objects.requireNonNull(accessTokenExpiresAt, "accessTokenExpiresAt");
-		Objects.requireNonNull(refreshTokenExpiresAt, "refreshTokenExpiresAt");
+		Objects.requireNonNull(usuario, "usuario");
 	}
 }

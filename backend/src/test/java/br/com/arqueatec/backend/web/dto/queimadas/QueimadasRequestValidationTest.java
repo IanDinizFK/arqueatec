@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,6 +25,30 @@ class QueimadasRequestValidationTest {
 		assertThatThrownBy(() -> QueimadasRequestValidation.validarJanelaDias(janela))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("janelaDias inválida");
+	}
+
+	@Test
+	void deveResolverPeriodoPersonalizadoInclusivoDentroDaCoberturaAnual() {
+		var periodo = QueimadasRequestValidation.resolverPeriodo(
+				30, LocalDate.parse("2026-08-01"), LocalDate.parse("2026-08-31"), LocalDate.parse("2026-09-10"));
+
+		assertThat(periodo.inicio()).isEqualTo(LocalDate.parse("2026-08-01"));
+		assertThat(periodo.fim()).isEqualTo(LocalDate.parse("2026-08-31"));
+		assertThat(periodo.dias()).isEqualTo(31);
+		assertThat(periodo.personalizado()).isTrue();
+	}
+
+	@Test
+	void deveRejeitarPeriodoPersonalizadoParcialFuturoInvertidoOuForaDaCobertura() {
+		LocalDate competencia = LocalDate.parse("2026-09-10");
+		assertThatThrownBy(() -> QueimadasRequestValidation.resolverPeriodo(30, LocalDate.parse("2026-08-01"), null, competencia))
+				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("em conjunto");
+		assertThatThrownBy(() -> QueimadasRequestValidation.resolverPeriodo(30, LocalDate.parse("2026-09-01"), LocalDate.parse("2026-08-01"), competencia))
+				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("posterior");
+		assertThatThrownBy(() -> QueimadasRequestValidation.resolverPeriodo(30, LocalDate.parse("2026-09-01"), LocalDate.parse("2026-09-11"), competencia))
+				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("última competência");
+		assertThatThrownBy(() -> QueimadasRequestValidation.resolverPeriodo(30, LocalDate.parse("2025-09-09"), LocalDate.parse("2026-09-09"), competencia))
+				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("máximo 365 dias");
 	}
 
 	@Test

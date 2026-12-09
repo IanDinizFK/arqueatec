@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -109,9 +110,10 @@ class SecurityMatrixIT extends PostgresIntegrationTest {
 	void devePermitirHealthEGruposPublicosSemBearer() throws Exception {
 		mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
 		mockMvc.perform(get("/api/v1/public/rota-inexistente")).andExpect(status().isNotFound());
+		// POST público só existe em /contatos; qualquer outro cai no deny-by-default (401 para anônimo).
 		mockMvc.perform(post("/api/v1/public/contact")
 					.contentType(MediaType.APPLICATION_JSON).content("{}"))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -232,10 +234,15 @@ class SecurityMatrixIT extends PostgresIntegrationTest {
 					.header("Authorization", "Bearer " + userToken))
 				.andExpect(status().isForbidden());
 		mockMvc.perform(post("/api/v1/auth/logout")
-					.header("Authorization", "Bearer " + userToken)
-					.contentType(MediaType.APPLICATION_JSON)
-					.content("{\"refreshToken\":\"inexistente\"}"))
-				.andExpect(status().isForbidden());
+					.header("Origin", "http://localhost:5173"))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("CSRF_REJECTED"));
+		mockMvc.perform(post("/api/v1/auth/refresh")
+					.header("X-Arqueatec-Csrf", "1")
+					.header("Origin", "https://origem-maliciosa.example"))
+				// Origem fora da allowlist: o próprio CORS recusa antes do filtro CSRF (duas camadas).
+				.andExpect(status().isForbidden())
+				.andExpect(header().doesNotExist("Set-Cookie"));
 	}
 
 	@Test
@@ -244,9 +251,8 @@ class SecurityMatrixIT extends PostgresIntegrationTest {
 					.header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isNotFound());
 		mockMvc.perform(post("/api/v1/auth/logout")
-					.header("Authorization", "Bearer " + adminToken)
-					.contentType(MediaType.APPLICATION_JSON)
-					.content("{\"refreshToken\":\"inexistente\"}"))
+					.header("Origin", "http://localhost:5173")
+					.header("X-Arqueatec-Csrf", "1"))
 				.andExpect(status().isNoContent());
 		mockMvc.perform(post("/api/v1/qualquer-recurso")
 					.header("Authorization", "Bearer " + adminToken))

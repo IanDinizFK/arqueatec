@@ -5,7 +5,6 @@ export interface TechnologyItem {
   readonly category: TechnologyCategory;
   readonly title: string;
   readonly description: string;
-  readonly technicalDetail?: string;
   readonly approvalState: "approved";
 }
 

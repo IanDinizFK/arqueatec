@@ -3,8 +3,12 @@ import { Link as RouterLink } from "react-router-dom";
 import { Button, Container, Typography, Stack } from "@mui/material";
 import HomeIcon from "@mui/icons-material/Home";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { getLocalizedPath } from "../i18n/locales";
+import { useI18n } from "../i18n/useI18n";
+import { ax } from "../theme";
 
 const NotFound: React.FC = () => {
+  const { locale, t } = useI18n();
   return (
     <Container
       maxWidth="md"
@@ -27,7 +31,7 @@ const NotFound: React.FC = () => {
           fontSize: { xs: "0.875rem", md: "1rem" },
         }}
       >
-        Erro 404
+        404 · {t("common.notFound")}
       </Typography>
 
       <Typography
@@ -42,7 +46,7 @@ const NotFound: React.FC = () => {
           textWrap: "balance",
         }}
       >
-        Página não encontrada
+        {t("notFound.title")}
       </Typography>
 
       <Typography
@@ -55,13 +59,13 @@ const NotFound: React.FC = () => {
           textWrap: "pretty",
         }}
       >
-        O endereço que você tentou acessar não existe ou foi alterado. Utilize a navegação principal ou retorne à página inicial.
+        {t("notFound.description")}
       </Typography>
 
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
         <Button
           component={RouterLink}
-          to="/home"
+          to={getLocalizedPath("/home", locale)}
           variant="contained"
           startIcon={<HomeIcon aria-hidden="true" />}
           sx={{
@@ -71,12 +75,12 @@ const NotFound: React.FC = () => {
             borderRadius: 2,
             minHeight: 48,
             "&:focus-visible": {
-              outline: "3px solid #1976d2",
+              outline: `3px solid ${ax.focus}`,
               outlineOffset: 2,
             },
           }}
         >
-          Ir para a Página Inicial
+          {t("notFound.backHome")}
         </Button>
         <Button
           onClick={() => window.history.back()}
@@ -89,12 +93,12 @@ const NotFound: React.FC = () => {
             borderRadius: 2,
             minHeight: 48,
             "&:focus-visible": {
-              outline: "3px solid #1976d2",
+              outline: `3px solid ${ax.focus}`,
               outlineOffset: 2,
             },
           }}
         >
-          Voltar à página anterior
+          {t("notFound.previous")}
         </Button>
       </Stack>
     </Container>

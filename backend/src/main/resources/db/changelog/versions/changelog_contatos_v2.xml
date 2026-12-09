@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Contatos v2: registro de exportações CSV e índices dos filtros por motivo/perfil (spec 028). -->
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+
+ <changeSet id="contatos-v2-exportacoes" author="arqueatec">
+  <preConditions onFail="MARK_RAN" onError="HALT"><dbms type="postgresql"/><not><tableExists tableName="tb_contato_exportacoes"/></not></preConditions>
+  <sql splitStatements="true"><![CDATA[
+CREATE TABLE tb_contato_exportacoes (
+ id_exportacao BIGSERIAL PRIMARY KEY,
+ ek_public_id UUID NOT NULL DEFAULT gen_random_uuid(),
+ fk_usuario_id BIGINT NOT NULL,
+ dt_exportacao TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ ds_filtros JSONB NOT NULL DEFAULT '{}'::jsonb,
+ nu_linhas INTEGER NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT uq_contato_exportacoes_public_id UNIQUE(ek_public_id),
+ CONSTRAINT ck_contato_exportacoes_linhas CHECK (nu_linhas BETWEEN 0 AND 5000),
+ CONSTRAINT fk_contato_exportacoes_fk_usuario_id FOREIGN KEY(fk_usuario_id) REFERENCES tb_usuarios(id_usuario) ON DELETE RESTRICT
+);
+CREATE INDEX idx_contato_exportacoes_fk_usuario_id ON tb_contato_exportacoes(fk_usuario_id);
+CREATE INDEX idx_contato_exportacoes_dt ON tb_contato_exportacoes(dt_exportacao DESC);
+COMMENT ON TABLE tb_contato_exportacoes IS 'Registro de exportações CSV de contatos. Não contém dados dos solicitantes.';
+COMMENT ON COLUMN tb_contato_exportacoes.ds_filtros IS 'Somente valores de enum e datas usados no filtro; nunca PII.';
+COMMENT ON COLUMN tb_contato_exportacoes.fk_usuario_id IS 'LGPD: identificador interno do administrador (operador).';
+COMMENT ON COLUMN tb_contato_exportacoes.nu_linhas IS 'Quantidade de contatos autorizados para a exportação; retenção igual à da auditoria (12 meses).';
+  ]]></sql>
+  <rollback><dropTable tableName="tb_contato_exportacoes"/></rollback>
+ </changeSet>
+
+ <changeSet id="contatos-v2-indices-filtros" author="arqueatec">
+  <preConditions onFail="MARK_RAN" onError="HALT">
+   <dbms type="postgresql"/>
+   <tableExists tableName="tb_solicitacoes_contato"/>
+   <not><indexExists indexName="idx_contato_motivo_data"/></not>
+   <not><indexExists indexName="idx_contato_perfil_data"/></not>
+  </preConditions>
+  <sql><![CDATA[CREATE INDEX idx_contato_motivo_data ON tb_solicitacoes_contato(ds_motivo, created_at DESC) WHERE deleted_at IS NULL]]></sql>
+  <sql><![CDATA[CREATE INDEX idx_contato_perfil_data ON tb_solicitacoes_contato(ds_perfil, created_at DESC) WHERE deleted_at IS NULL]]></sql>
+  <rollback>
+   <sql>DROP INDEX IF EXISTS idx_contato_perfil_data</sql>
+   <sql>DROP INDEX IF EXISTS idx_contato_motivo_data</sql>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

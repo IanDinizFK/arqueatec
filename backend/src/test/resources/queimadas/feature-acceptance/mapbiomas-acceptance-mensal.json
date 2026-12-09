@@ -1,0 +1,27 @@
+[
+  {
+    "tipoTerritorio": "ESTADO",
+    "codigoIbge": "25",
+    "areaHectares": 2450.75
+  },
+  {
+    "tipoTerritorio": "MUNICIPIO",
+    "codigoIbge": "2507507",
+    "areaHectares": 120.30
+  },
+  {
+    "tipoTerritorio": "MUNICIPIO",
+    "codigoIbge": "2504009",
+    "areaHectares": 340.10
+  },
+  {
+    "tipoTerritorio": "ESTADO",
+    "codigoIbge": "13",
+    "areaHectares": 18450.00
+  },
+  {
+    "tipoTerritorio": "MUNICIPIO",
+    "codigoIbge": "1302603",
+    "areaHectares": 1250.80
+  }
+]

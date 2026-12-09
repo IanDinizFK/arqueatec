@@ -33,6 +33,10 @@ spring:
       mail.smtp.auth: ${ARQUEATEC_SMTP_AUTH:true}
       mail.smtp.starttls.enable: ${ARQUEATEC_SMTP_STARTTLS:true}
 server:
+  # O backend fica atrás do nginx do site (mesmo domínio). O Tomcat só aceita X-Forwarded-For/Proto
+  # quando a conexão vem de um proxy de rede interna (padrão do RemoteIpValve: 10/8, 172.16/12,
+  # 192.168/16, 127/8); requisições externas diretas não conseguem forjar o IP do cliente.
+  forward-headers-strategy: native
   error:
     include-message: never
     include-binding-errors: never
@@ -56,6 +60,12 @@ arqueatec:
       bootstrap-admin-password-hash: ${ARQUEATEC_BOOTSTRAP_ADMIN_PASSWORD_HASH:}
       max-login-attempts: ${ARQUEATEC_LOGIN_MAX_ATTEMPTS:5}
       login-rate-limit-window: ${ARQUEATEC_LOGIN_RATE_LIMIT_WINDOW:PT15M}
+      # Cookie HttpOnly do refresh token (spec 025). Secure=false só é aceito no ambiente local.
+      refresh-cookie:
+        name: arq_refresh
+        secure: ${ARQUEATEC_REFRESH_COOKIE_SECURE:true}
+        same-site: Strict
+        path: /api/v1/auth
   audit:
     retention: P12M
     batch-size: 500
@@ -65,6 +75,9 @@ arqueatec:
     max-file-size: 5MB
     max-width: 4096
     max-height: 4096
+  seed:
+    noticias:
+      enabled: ${ARQUEATEC_SEED_NOTICIAS_ENABLED:true}
   contact:
     retention-days: 180
     consent-retention-days: ${ARQUEATEC_CONSENT_RETENTION_DAYS:}
@@ -126,6 +139,15 @@ management:
         enabled: true
       show-details: never
       show-components: always
+      # SEM_DADOS (queimadas sem coleta publicada) não derruba a API: responde 200 e aparece no
+      # status agregado para o monitoramento, acima de UP e abaixo de qualquer falha real.
+      status:
+        order: DOWN, OUT_OF_SERVICE, UNKNOWN, SEM_DADOS, UP
+        # O mapeamento customizado substitui o padrão do Spring: falhas precisam continuar em 503.
+        http-mapping:
+          DOWN: 503
+          OUT_OF_SERVICE: 503
+          SEM_DADOS: 200
       group:
         liveness:
           include: livenessState

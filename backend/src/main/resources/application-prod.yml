@@ -11,12 +11,18 @@ arqueatec:
     jwt:
       private-key: ${ARQUEATEC_JWT_PRIVATE_KEY}
       public-key: ${ARQUEATEC_JWT_PUBLIC_KEY}
+    auth:
+      refresh-cookie:
+        # Origens do site DESTE ambiente que podem usar a sessão (CORS com credenciais + CSRF).
+        allowed-origins: ${ARQUEATEC_AUTH_ALLOWED_ORIGINS:https://arqueatec.com.br,https://www.arqueatec.com.br}
   api:
     name: Arqueatec API
     version: v1
     environment: prod
     cors-allowed-origins:
+      - https://admin.arqueatec.com.br
       - https://arqueatec.com.br
+      - https://www.arqueatec.com.br
       - https://homolog.arqueatec.com.br
     documentation-enabled: false
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+    <!-- AC-029-002/003: texto editorial opcional; nulo mantém a mensagem institucional existente. -->
+    <changeSet id="noticias-v3-contexto-publicacao" author="arqueatec">
+        <preConditions onFail="MARK_RAN" onError="HALT"><not><columnExists tableName="tb_noticias" columnName="ds_contexto_publicacao"/></not></preConditions>
+        <addColumn tableName="tb_noticias"><column name="ds_contexto_publicacao" type="VARCHAR(600)" remarks="Texto editorial sobre a publicação; sem dado pessoal."/></addColumn>
+        <rollback><dropColumn tableName="tb_noticias" columnName="ds_contexto_publicacao"/></rollback>
+    </changeSet>
+</databaseChangeLog>

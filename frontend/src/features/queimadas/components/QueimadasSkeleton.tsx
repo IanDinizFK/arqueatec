@@ -4,15 +4,18 @@ import Grid from "@mui/material/Grid";
 import Skeleton from "@mui/material/Skeleton";
 import { QUEIMADAS_TOKENS, queimadasStyles } from "../queimadas.styles";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useQueimadasI18n } from "../queimadas-i18n";
+import { ax, tint } from "../../../theme";
 
 export const QueimadasSkeleton: React.FC = () => {
   const reducedMotion = useReducedMotion();
+  const { qt } = useQueimadasI18n();
   const animation = reducedMotion ? false : "wave";
 
   return (
     <Box
       role="status"
-      aria-label="Carregando dados de queimadas"
+      aria-label={qt("loadingSkeleton", "fires.localized.loadingSkeleton")}
       sx={{ display: "flex", flexDirection: "column", gap: 3, mb: 4 }}
     >
       {/* 4 Cards de métricas com altura reservada */}
@@ -40,14 +43,14 @@ export const QueimadasSkeleton: React.FC = () => {
                 variant="rectangular"
                 width="80%"
                 height={40}
-                sx={{ bgcolor: "rgba(13, 71, 105, 0.14)", borderRadius: 1 }}
+                sx={{ bgcolor: tint(ax.accentSolid, 14), borderRadius: 1 }}
               />
               <Skeleton
                 animation={animation}
                 variant="text"
                 width="40%"
                 height={18}
-                sx={{ bgcolor: "rgba(13, 71, 105, 0.10)" }}
+                sx={{ bgcolor: tint(ax.accentSolid, 10) }}
               />
             </Box>
           </Grid>
@@ -74,7 +77,7 @@ export const QueimadasSkeleton: React.FC = () => {
           variant="rectangular"
           width="100%"
           height="100%"
-          sx={{ bgcolor: "rgba(13, 71, 105, 0.08)" }}
+          sx={{ bgcolor: tint(ax.accentSolid, 8) }}
         />
       </Box>
 
@@ -92,14 +95,14 @@ export const QueimadasSkeleton: React.FC = () => {
               variant="text"
               width="30%"
               height={28}
-              sx={{ bgcolor: "rgba(13, 71, 105, 0.12)", mb: 2 }}
+              sx={{ bgcolor: tint(ax.accentSolid, 12), mb: 2 }}
             />
             <Skeleton
               animation={animation}
               variant="rectangular"
               width="100%"
               height="75%"
-              sx={{ bgcolor: "rgba(13, 71, 105, 0.08)", borderRadius: 1 }}
+              sx={{ bgcolor: tint(ax.accentSolid, 8), borderRadius: 1 }}
             />
           </Box>
         </Grid>
@@ -115,14 +118,14 @@ export const QueimadasSkeleton: React.FC = () => {
               variant="text"
               width="45%"
               height={28}
-              sx={{ bgcolor: "rgba(13, 71, 105, 0.12)", mb: 2 }}
+              sx={{ bgcolor: tint(ax.accentSolid, 12), mb: 2 }}
             />
             <Skeleton
               animation={animation}
               variant="rectangular"
               width="100%"
               height="75%"
-              sx={{ bgcolor: "rgba(13, 71, 105, 0.08)", borderRadius: 1 }}
+              sx={{ bgcolor: tint(ax.accentSolid, 8), borderRadius: 1 }}
             />
           </Box>
         </Grid>

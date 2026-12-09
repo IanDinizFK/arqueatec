@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import {
   queimadasQueryKeys,
+  useQueimadasFocos,
   useQueimadasPainel,
   useQueimadasEstados,
   useQueimadasMunicipios,
@@ -59,6 +60,9 @@ describe("useQueimadasQueries", () => {
       "municipios",
       "51",
       30,
+    ]);
+    expect(queimadasQueryKeys.painel("BRASIL", undefined, 30, "2026-08-01", "2026-08-31")).toEqual([
+      "queimadas", "painel", "BRASIL", "BR", 30, "2026-08-01", "2026-08-31",
     ]);
   });
 
@@ -129,5 +133,51 @@ describe("useQueimadasQueries", () => {
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(api.listarMunicipiosDeEstado).not.toHaveBeenCalled();
+  });
+
+  it("reutiliza tiles já carregados ao sair e retornar para uma região", async () => {
+    vi.mocked(api.consultarFocos).mockImplementation(async (params) => ({
+      type: "FeatureCollection",
+      totalFocos: 1,
+      agrupado: false,
+      features: [{
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [-36.5, -7.1] },
+        properties: {
+          tipo: "PONTO",
+          idOrigem: params?.bbox,
+          quantidade: 1,
+        },
+      }],
+    }));
+
+    const { result, rerender } = renderHook(
+      ({ bbox }) => useQueimadasFocos({
+        estadoId: "25",
+        janelaDias: 30,
+        zoom: 7,
+        bbox,
+      }),
+      {
+        wrapper: createWrapper(),
+        initialProps: { bbox: "-38.20,-8.00,-35.20,-6.10" },
+      }
+    );
+
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    const chamadasIniciais = vi.mocked(api.consultarFocos).mock.calls.length;
+    expect(chamadasIniciais).toBeGreaterThan(0);
+    expect(chamadasIniciais).toBeLessThanOrEqual(8);
+
+    rerender({ bbox: "-44.90,-23.40,-40.90,-20.80" });
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    const chamadasAposMover = vi.mocked(api.consultarFocos).mock.calls.length;
+    expect(chamadasAposMover).toBeGreaterThan(chamadasIniciais);
+
+    rerender({ bbox: "-38.20,-8.00,-35.20,-6.10" });
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+
+    expect(api.consultarFocos).toHaveBeenCalledTimes(chamadasAposMover);
+    expect(result.current.data?.features.length).toBeGreaterThan(0);
   });
 });

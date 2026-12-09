@@ -12,11 +12,14 @@ describe("HomeDeepLinks component", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 3, name: "Resultados em Campo" })
+      screen.getByRole("heading", {
+        level: 3,
+        name: /NoFire no III Estágio de Combate a Incêndio Florestal/i,
+      })
     ).toBeInTheDocument();
 
     const campoLink = screen.getByRole("link", {
-      name: /ver resultados em campo/i,
+      name: /ver registro e vídeo/i,
     });
     expect(campoLink).toBeInTheDocument();
     expect(campoLink).toHaveAttribute("href", "/resultados-em-campo");

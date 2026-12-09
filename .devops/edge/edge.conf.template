@@ -1,0 +1,111 @@
+# Borda HTTPS do ambiente (spec 031). Gerado no start do container: o envsubst troca apenas
+# ${ARQUEATEC_DOMAIN} e ${ADMIN_HTTPS_PORT}; variáveis do nginx ($host etc.) ficam intactas.
+
+server_tokens off;
+
+# Docker DNS: upstreams resolvidos por requisição, então a borda sobe mesmo com site/painel
+# fora do ar e acompanha a troca de IP dos containers.
+resolver 127.0.0.11 valid=30s ipv6=off;
+
+# Limite de tentativas por IP no login do painel (o backend tem o próprio limite por conta).
+limit_req_zone $binary_remote_addr zone=admin_login:10m rate=5r/m;
+limit_req_zone $binary_remote_addr zone=admin_refresh:10m rate=30r/m;
+limit_req_status 429;
+limit_req_log_level warn;
+
+# IPs autorizados a abrir o painel, gerados de ARQUEATEC_ADMIN_ALLOWED_IPS pelo 40-edge-preparar.sh.
+geo $admin_ip_permitido {
+    default 0;
+    include /etc/nginx/edge/admin-allowlist.geo;
+}
+
+# TLS (perfil "intermediate" da Mozilla): sem TLS 1.0/1.1.
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:EDGE_TLS:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+# Links simbólicos para o Let's Encrypt ou para o autoassinado temporário.
+ssl_certificate     /etc/nginx/edge/tls/fullchain.pem;
+ssl_certificate_key /etc/nginx/edge/tls/privkey.pem;
+
+# HTTP: só o desafio ACME; o resto vai para HTTPS.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://${ARQUEATEC_DOMAIN}$request_uri;
+    }
+}
+
+# Hosts desconhecidos (acesso pelo IP, domínios alheios): handshake recusado.
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen ${ADMIN_HTTPS_PORT} ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.${ARQUEATEC_DOMAIN};
+    # Sem includeSubDomains: outros hosts do domínio (ex.: webmail) ainda não têm HTTPS.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    return 301 https://${ARQUEATEC_DOMAIN}$request_uri;
+}
+
+# Site público.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${ARQUEATEC_DOMAIN};
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        include /etc/nginx/edge/proxy-site.conf;
+    }
+}
+
+# Painel administrativo: mesma máquina e mesmo certificado, origem separada pela porta.
+server {
+    listen ${ADMIN_HTTPS_PORT} ssl;
+    http2 on;
+    server_name ${ARQUEATEC_DOMAIN};
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # Fora da lista: 404, como se o painel não existisse.
+    if ($admin_ip_permitido = 0) {
+        return 404;
+    }
+
+    # Upload de imagens (5 MB + multipart) e exportação CSV em streaming.
+    client_max_body_size 6m;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+
+    location = /api/v1/auth/login {
+        limit_req zone=admin_login burst=3 nodelay;
+        include /etc/nginx/edge/proxy-admin.conf;
+    }
+
+    location = /api/v1/auth/refresh {
+        limit_req zone=admin_refresh burst=10 nodelay;
+        include /etc/nginx/edge/proxy-admin.conf;
+    }
+
+    location / {
+        include /etc/nginx/edge/proxy-admin.conf;
+    }
+}

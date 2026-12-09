@@ -90,7 +90,7 @@ describe("Header component", () => {
       </MemoryRouter>
     );
 
-    const queimadasLinks = screen.getAllByRole("link", { name: /queimadasr/i });
+    const queimadasLinks = screen.getAllByRole("link", { name: /painel de queimadas no brasil/i });
     const hasAriaCurrent = queimadasLinks.some(
       (link) => link.getAttribute("aria-current") === "page"
     );

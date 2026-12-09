@@ -17,6 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -27,6 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.Objects;
 
@@ -72,8 +74,14 @@ public class PublicQueimadasController {
 			@RequestParam(required = false) String territorioId,
 			@Parameter(description = "Janela temporal em dias (1, 30, 90, 180 ou 365)")
 			@RequestParam(defaultValue = "30") int janelaDias,
+			@Parameter(description = "Data inicial inclusiva (AAAA-MM-DD), usada junto com dataFim")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+			@Parameter(description = "Data final inclusiva (AAAA-MM-DD), usada junto com dataInicio")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
 			@RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
-		PainelQueimadasResponse response = painelService.consultarPainel(tipo, territorioId, janelaDias);
+		PainelQueimadasResponse response = dataInicio == null && dataFim == null
+				? painelService.consultarPainel(tipo, territorioId, janelaDias)
+				: painelService.consultarPainel(tipo, territorioId, janelaDias, dataInicio, dataFim);
 		return responderComEtag(response, ifNoneMatch);
 	}
 
@@ -88,8 +96,12 @@ public class PublicQueimadasController {
 	public ResponseEntity<TerritoriosQueimadasResponse> listarEstados(
 			@Parameter(description = "Janela temporal em dias (1, 30, 90, 180 ou 365)")
 			@RequestParam(defaultValue = "30") int janelaDias,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
 			@RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
-		TerritoriosQueimadasResponse response = painelService.consultarAgregadosEstados(janelaDias);
+		TerritoriosQueimadasResponse response = dataInicio == null && dataFim == null
+				? painelService.consultarAgregadosEstados(janelaDias)
+				: painelService.consultarAgregadosEstados(janelaDias, dataInicio, dataFim);
 		return responderComEtag(response, ifNoneMatch);
 	}
 
@@ -107,8 +119,12 @@ public class PublicQueimadasController {
 			@PathVariable String estadoId,
 			@Parameter(description = "Janela temporal em dias (1, 30, 90, 180 ou 365)")
 			@RequestParam(defaultValue = "30") int janelaDias,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
 			@RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
-		TerritoriosQueimadasResponse response = painelService.consultarAgregadosMunicipiosDeEstado(estadoId, janelaDias);
+		TerritoriosQueimadasResponse response = dataInicio == null && dataFim == null
+				? painelService.consultarAgregadosMunicipiosDeEstado(estadoId, janelaDias)
+				: painelService.consultarAgregadosMunicipiosDeEstado(estadoId, janelaDias, dataInicio, dataFim);
 		return responderComEtag(response, ifNoneMatch);
 	}
 
@@ -126,12 +142,16 @@ public class PublicQueimadasController {
 			@RequestParam(required = false) String estadoId,
 			@Parameter(description = "Janela temporal em dias (1, 30, 90, 180 ou 365)")
 			@RequestParam(defaultValue = "30") int janelaDias,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
 			@Parameter(description = "Nível de zoom da visualização cartográfica (0 a 14)")
 			@RequestParam(defaultValue = "7") int zoom,
 			@Parameter(description = "Bounding box no formato 'minLon,minLat,maxLon,maxLat' em WGS84")
 			@RequestParam(required = false) String bbox,
 			@RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
-		FocosGeoJsonResponse response = focosService.consultarFocos(estadoId, janelaDias, zoom, bbox);
+		FocosGeoJsonResponse response = dataInicio == null && dataFim == null
+				? focosService.consultarFocos(estadoId, janelaDias, zoom, bbox)
+				: focosService.consultarFocos(estadoId, janelaDias, dataInicio, dataFim, zoom, bbox);
 		return responderComEtag(response, ifNoneMatch);
 	}
 

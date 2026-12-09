@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { MAIN_NAVIGATION_ITEMS, CONTACT_INFO } from "./navigation";
 
 describe("MAIN_NAVIGATION_ITEMS", () => {
-  it("deve conter os destinos principais definidos na arquitetura institucional e QueimadasR", () => {
+  it("deve conter os destinos principais definidos na arquitetura institucional e Painel de Queimadas no Brasil", () => {
     expect(MAIN_NAVIGATION_ITEMS).toHaveLength(6);
   });
 

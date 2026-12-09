@@ -74,6 +74,31 @@ describe("useQueimadasFilters", () => {
     expect(result.current.filters.janelaDias).toBe(180);
   });
 
+  it("deve aplicar período personalizado e limpar as datas ao escolher um atalho", () => {
+    const { result } = renderHook(() => useQueimadasFilters(), {
+      wrapper: createWrapper(["/queimadas"]),
+    });
+
+    act(() => result.current.setPeriodoPersonalizado("2026-08-01", "2026-08-31"));
+    expect(result.current.filters.dataInicio).toBe("2026-08-01");
+    expect(result.current.filters.dataFim).toBe("2026-08-31");
+
+    act(() => result.current.setJanelaDias(90));
+    expect(result.current.filters.janelaDias).toBe(90);
+    expect(result.current.filters.dataInicio).toBeUndefined();
+    expect(result.current.filters.dataFim).toBeUndefined();
+  });
+
+  it("deve ignorar período parcial, invertido ou superior a 365 dias", () => {
+    const { result } = renderHook(() => useQueimadasFilters(), {
+      wrapper: createWrapper(["/queimadas?dataInicio=2026-08-01"]),
+    });
+    expect(result.current.filters.dataInicio).toBeUndefined();
+
+    act(() => result.current.setPeriodoPersonalizado("2026-09-01", "2026-08-01"));
+    expect(result.current.filters.dataInicio).toBeUndefined();
+  });
+
   it("deve trocar de estado e limpar município automaticamente", () => {
     const { result } = renderHook(() => useQueimadasFilters(), {
       wrapper: createWrapper(["/queimadas?estadoId=51&municipioId=5107909"]),

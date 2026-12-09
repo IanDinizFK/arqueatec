@@ -4,12 +4,16 @@ import { TeamMemberCard } from "./TeamMemberCard";
 import type { TeamMember } from "./team-members";
 
 describe("TeamMemberCard component", () => {
+  // O cartão resolve cargo/alt pelo catálogo i18n (messages.about.localized.members)
+  // usando o id do integrante; por isso o fixture usa um id real.
+  const localizedAlt =
+    "Retrato profissional de Fernando Montenegro, diretor comercial da Arqueatec";
   const authorizedMember: TeamMember = {
-    id: "pesquisador-1",
-    name: "Dr. Carlos Eduardo",
-    role: "Diretor Científico",
+    id: "fernando-montenegro",
+    name: "Fernando Montenegro",
+    role: "Diretor Comercial",
     image: "/assets/carlos.jpg",
-    alt: "Retrato de Dr. Carlos Eduardo em laboratório",
+    alt: "Retrato de Fernando Montenegro",
     publicationApproved: true,
   };
 
@@ -17,14 +21,14 @@ describe("TeamMemberCard component", () => {
     const { container } = render(<TeamMemberCard member={authorizedMember} />);
 
     const heading = screen.getByRole("heading", { level: 3 });
-    expect(heading).toHaveTextContent("Dr. Carlos Eduardo");
+    expect(heading).toHaveTextContent("Fernando Montenegro");
 
-    expect(screen.getByText("Diretor Científico")).toBeInTheDocument();
+    expect(screen.getByText("Diretor Comercial")).toBeInTheDocument();
 
     const img = container.querySelector("img");
     expect(img).toBeInTheDocument();
     expect(img).toHaveAttribute("src", "/assets/carlos.jpg");
-    expect(img).toHaveAttribute("alt", authorizedMember.alt);
+    expect(img).toHaveAttribute("alt", localizedAlt);
   });
 
   it("não deve renderizar cartão se o integrante não tiver autorização expressa (AC-002)", () => {
@@ -49,8 +53,8 @@ describe("TeamMemberCard component", () => {
     }
 
     // A imagem falhou, mas nome e cargo continuam legíveis
-    expect(screen.getByText("Dr. Carlos Eduardo")).toBeInTheDocument();
-    expect(screen.getByText("Diretor Científico")).toBeInTheDocument();
+    expect(screen.getByText("Fernando Montenegro")).toBeInTheDocument();
+    expect(screen.getByText("Diretor Comercial")).toBeInTheDocument();
     expect(screen.getByText(/foto em atualização técnica/i)).toBeInTheDocument();
   });
 
@@ -63,7 +67,7 @@ describe("TeamMemberCard component", () => {
     render(<TeamMemberCard member={memberWithLinkedIn} />);
 
     const link = screen.getByRole("link", {
-      name: /perfil de dr\. carlos eduardo no linkedin/i,
+      name: /perfil de fernando montenegro no linkedin/i,
     });
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute("href", memberWithLinkedIn.socialUrl);
@@ -80,11 +84,35 @@ describe("TeamMemberCard component", () => {
     render(<TeamMemberCard member={memberWithLattes} />);
 
     const link = screen.getByRole("link", {
-      name: /currículo lattes de dr\. carlos eduardo no cnpq/i,
+      name: /currículo lattes de fernando montenegro no cnpq/i,
     });
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute("href", memberWithLattes.socialUrl);
     expect(link).toHaveAttribute("target", "_blank");
     expect(screen.getByText("Currículo Lattes")).toBeInTheDocument();
+  });
+
+  it("deve renderizar botão de ORCID e múltiplos links quando secondaryUrl for fornecido", () => {
+    const memberWithBoth: TeamMember = {
+      ...authorizedMember,
+      socialUrl: "http://lattes.cnpq.br/9563158536061549",
+      secondaryUrl: "https://orcid.org/0000-0002-8092-4224",
+    };
+
+    render(<TeamMemberCard member={memberWithBoth} />);
+
+    const lattesLink = screen.getByRole("link", {
+      name: /currículo lattes de fernando montenegro no cnpq/i,
+    });
+    expect(lattesLink).toBeInTheDocument();
+    expect(lattesLink).toHaveAttribute("href", memberWithBoth.socialUrl);
+
+    const orcidLink = screen.getByRole("link", {
+      name: /perfil de fernando montenegro no orcid/i,
+    });
+    expect(orcidLink).toBeInTheDocument();
+    expect(orcidLink).toHaveAttribute("href", memberWithBoth.secondaryUrl);
+    expect(orcidLink).toHaveAttribute("target", "_blank");
+    expect(screen.getByText("ORCID")).toBeInTheDocument();
   });
 });

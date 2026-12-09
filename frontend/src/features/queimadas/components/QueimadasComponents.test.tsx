@@ -48,6 +48,7 @@ describe("QueimadasFilterBar", () => {
         tipoTerritorio="BRASIL"
         isDefaultFilters={true}
         onJanelaChange={onJanelaChange}
+        onPeriodoPersonalizadoChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onMunicipioChange={vi.fn()}
         onVoltarBrasil={vi.fn()}
@@ -75,6 +76,33 @@ describe("QueimadasFilterBar", () => {
     fireEvent.click(btn90d);
     expect(onJanelaChange).toHaveBeenCalledWith(90);
   });
+
+  it("deve validar e aplicar datas específicas dentro da cobertura anual", () => {
+    const onPeriodoPersonalizadoChange = vi.fn();
+    render(
+      <QueimadasFilterBar
+        filters={{ janelaDias: 30 }}
+        tipoTerritorio="BRASIL"
+        isDefaultFilters={true}
+        ultimaDataDisponivel="2026-09-10"
+        onJanelaChange={vi.fn()}
+        onPeriodoPersonalizadoChange={onPeriodoPersonalizadoChange}
+        onEstadoChange={vi.fn()}
+        onMunicipioChange={vi.fn()}
+        onVoltarBrasil={vi.fn()}
+        onVoltarEstado={vi.fn()}
+        onResetFilters={vi.fn()}
+      />,
+      { wrapper: createWrapper() }
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: /datas específicas/i }));
+    fireEvent.change(screen.getByLabelText(/data inicial/i), { target: { value: "2026-08-01" } });
+    fireEvent.change(screen.getByLabelText(/data final/i), { target: { value: "2026-08-31" } });
+    fireEvent.click(screen.getByRole("button", { name: /aplicar período/i }));
+
+    expect(onPeriodoPersonalizadoChange).toHaveBeenCalledWith("2026-08-01", "2026-08-31");
+  });
 });
 
 describe("DataFreshnessNotice", () => {
@@ -89,6 +117,18 @@ describe("DataFreshnessNotice", () => {
 
     expect(screen.getByText(/11\/08\/2026 a 10\/09\/2026/i)).toBeInTheDocument();
     expect(screen.getByText(/30 dias móveis/i)).toBeInTheDocument();
+  });
+
+  it("deve identificar explicitamente um período personalizado", () => {
+    render(
+      <DataFreshnessNotice
+        atualizacao={{ data: "2026-09-10", desatualizado: false }}
+        janela={{ dias: 31, inicio: "2026-08-01", fim: "2026-08-31" }}
+        personalizado
+      />
+    );
+
+    expect(screen.getByText(/31 dias, período personalizado/i)).toBeInTheDocument();
   });
 
   it("deve exibir banner de alerta explícito quando dados estiverem desatualizados", () => {

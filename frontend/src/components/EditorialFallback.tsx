@@ -1,6 +1,7 @@
 import React from "react";
 import { Box, Typography, Stack } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { ax } from "../theme";
 
 export interface EditorialFallbackProps {
   readonly title: string;
@@ -31,7 +32,7 @@ export const EditorialFallback: React.FC<EditorialFallbackProps> = ({
         borderRadius: 2,
         border: "1px solid",
         borderColor: "divider",
-        bgcolor: "#f8fafc", // slate-50 neutro
+        bgcolor: ax.bgAlt, // slate-50 neutro
         color: "text.primary",
       }}
     >
@@ -43,8 +44,8 @@ export const EditorialFallback: React.FC<EditorialFallbackProps> = ({
             justifyContent: "center",
             p: 1,
             borderRadius: "50%",
-            bgcolor: "#e2e8f0", // slate-200
-            color: "#475569", // slate-600 (contraste alto)
+            bgcolor: ax.surfaceSunken, // slate-200
+            color: ax.textMuted, // slate-600 (contraste alto)
             flexShrink: 0,
           }}
         >

@@ -4,55 +4,72 @@ import { Link as RouterLink } from "react-router-dom";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ShareIcon from "@mui/icons-material/Share";
 import AdsClickIcon from "@mui/icons-material/AdsClick";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
+import { getLocalizedPath, type Locale } from "../i18n/locales";
+import { getNoticiaPath } from "../features/noticias/noticia-content";
+import { IDIOMA_CONTEUDO } from "../features/noticias/components/estilos-artigo";
+import { useI18n } from "../i18n/useI18n";
+import { ax, tint } from "../theme";
 
 interface CardNoticiaV2Props {
+  /** Slug da notícia na API; define o destino quando `href` não é informado. */
+  slug?: string;
   titulo: string;
   descricao: string;
   data?: string;
   imagem?: string;
+  alt?: string;
   tag?: string;
   href?: string; 
   onClick?: () => void;
+  acoes?: React.ReactNode;
 }
+
+const CARD_LABELS: Readonly<Record<Locale, { readonly open: string; readonly favorite: string; readonly share: string; readonly noImage: string }>> = {
+  "pt-BR": { open: "Abrir notícia", favorite: "Adicionar aos favoritos", share: "Compartilhar notícia", noImage: "Sem imagem" },
+  en: { open: "Open article", favorite: "Add to favorites", share: "Share article", noImage: "No image" },
+  "es-ES": { open: "Abrir noticia", favorite: "Añadir a favoritos", share: "Compartir noticia", noImage: "Sin imagen" },
+};
 
 const CARD_WIDTH = 345;
 const CARD_HEIGHT = 420;
 const IMG_HEIGHT = 180;
 
 const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
+  slug,
   titulo,
   descricao,
   data,
   imagem,
+  alt,
   tag,
+  href,
+  onClick,
+  acoes,
 }) => {
-  const slug = React.useMemo(
-    () =>
-      titulo
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, ""),
-    [titulo]
-  );
-  const to = `/noticia/${slug}`;
+  const { locale, t } = useI18n();
+  const labels = CARD_LABELS[locale];
+  const to = href ?? (slug ? getNoticiaPath(slug) : undefined);
+  const localizedTo = to ? getLocalizedPath(to, locale) : undefined;
 
   return (
     <Card
-      component={RouterLink as React.ElementType}
-      to={to}
-      aria-label={`Abrir notícia: ${titulo}`}
+      component={localizedTo ? (RouterLink as React.ElementType) : "article"}
+      to={localizedTo}
+      onClick={onClick}
+      aria-label={acoes ? titulo : `${labels.open}: ${titulo}`}
       sx={{
         width: CARD_WIDTH,
-        height: CARD_HEIGHT,
+        maxWidth: "100%",
+        height: acoes ? "auto" : CARD_HEIGHT,
+        minHeight: CARD_HEIGHT,
         display: "flex",
         flexDirection: "column",
         textDecoration: "none",
         color: "inherit",
         overflow: "hidden",
         borderRadius: 2,
-        cursor: "pointer",
+        cursor: localizedTo || onClick ? "pointer" : "default",
         position: "relative",
         transition: "transform .25s, box-shadow .25s",
         "&:hover": { transform: "translateY(-4px)", boxShadow: 6 },
@@ -60,15 +77,17 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
           opacity: 1,
           transform: "translateY(0)",
         },
-        "&:focus-visible": { boxShadow: "0 0 0 3px rgba(25,118,210,.25)" },
+        "&:focus-visible": { boxShadow: `0 0 0 3px ${tint(ax.accentSolid, 25)}` },
       }}
     >
-      <Box sx={{ position: "relative", height: IMG_HEIGHT, overflow: "hidden", bgcolor: "#f2f4f7" }}>
+      <Box sx={{ position: "relative", height: IMG_HEIGHT, overflow: "hidden", bgcolor: ax.bgAlt }}>
         {imagem ? (
           <Box
             component="img"
             src={imagem}
-            alt={titulo}
+            alt={alt ?? titulo}
+            lang={IDIOMA_CONTEUDO}
+            loading="lazy"
             sx={{
               width: "100%",
               height: "100%",
@@ -79,21 +98,39 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
           />
         ) : (
           <Box sx={{ width: "100%", height: "100%", display: "grid", placeItems: "center", color: "text.secondary" }}>
-            <Typography variant="caption">Sem imagem</Typography>
+            <Typography variant="caption">{labels.noImage}</Typography>
           </Box>
         )}
 
         {tag && (
           <Chip
             label={tag}
+            lang={IDIOMA_CONTEUDO}
             size="small"
             sx={{
               position: "absolute",
               top: 8,
               left: 8,
-              bgcolor: "rgba(0,0,0,0.72)",
-              color: "#fff",
+              bgcolor: tint(ax.inverseBg, 72),
+              color: ax.inverseText,
               backdropFilter: "blur(2px)",
+            }}
+          />
+        )}
+
+        {locale !== IDIOMA_CONTEUDO && (
+          <Chip
+            icon={<TranslateRoundedIcon aria-hidden="true" sx={{ fontSize: "0.9rem !important" }} />}
+            label={t("news.contentInPortuguese")}
+            size="small"
+            sx={{
+              position: "absolute",
+              bottom: 8,
+              left: 8,
+              bgcolor: tint(ax.inverseBg, 72),
+              color: ax.inverseText,
+              backdropFilter: "blur(2px)",
+              "& .MuiChip-icon": { color: "inherit" },
             }}
           />
         )}
@@ -102,6 +139,7 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
       <CardContent sx={{ flexGrow: 1, py: 1.5 }}>
         <Typography
           variant="subtitle1"
+          lang={IDIOMA_CONTEUDO}
           sx={{
             fontWeight: 700,
             display: "-webkit-box",
@@ -120,6 +158,7 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
         <Typography
           variant="body2"
           color="text.secondary"
+          lang={IDIOMA_CONTEUDO}
           sx={{
             mt: 1,
             display: "-webkit-box",
@@ -132,13 +171,15 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
         </Typography>
       </CardContent>
 
-      <CardActions sx={{ px: 1, py: 1, mt: "auto" }}>
-        <IconButton size="small" aria-label="favoritar">
+      <CardActions sx={{ px: 1, py: 1, mt: "auto", flexWrap: "wrap" }}>
+        {acoes ?? <>
+        <IconButton size="small" aria-label={labels.favorite}>
           <FavoriteBorderIcon fontSize="small" />
         </IconButton>
-        <IconButton size="small" aria-label="compartilhar">
+        <IconButton size="small" aria-label={labels.share}>
           <ShareIcon fontSize="small" />
         </IconButton>
+        </>}
       </CardActions>
 
       <Box
@@ -153,8 +194,8 @@ const CardNoticiaV2: React.FC<CardNoticiaV2Props> = ({
           alignItems: "center",
           justifyContent: "center",
           borderRadius: "50%",
-          bgcolor: "rgba(0,0,0,0.64)",
-           color: "#fff",
+          bgcolor: tint(ax.inverseBg, 64),
+           color: ax.inverseText,
            opacity: 0,
            transform: "translateY(4px)",
            transition: "opacity .2s ease, transform .2s ease",

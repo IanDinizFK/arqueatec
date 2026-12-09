@@ -14,6 +14,7 @@ import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import { HOME_APPROVED_CONTENT } from "../../features/home/home-content";
+import { ax, tint } from "../../theme";
 
 const PILLAR_ICONS: Record<string, React.ReactElement> = {
   atoxico: <YardRoundedIcon aria-hidden="true" fontSize="medium" />,
@@ -35,7 +36,7 @@ export const CredibilitySummary: React.FC = () => {
       aria-labelledby="credibility-heading"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: "#f8fafc", // Slate 50
+        bgcolor: ax.bgAlt, // Slate 50
         borderBottom: "1px solid",
         borderColor: "divider",
       }}
@@ -97,12 +98,12 @@ export const CredibilitySummary: React.FC = () => {
                   flexDirection: "column",
                   borderRadius: 3,
                   border: "1px solid",
-                  borderColor: "#e2e8f0",
-                  bgcolor: "#ffffff",
+                  borderColor: ax.border,
+                  bgcolor: ax.surface,
                   transition: "border-color 0.2s ease, box-shadow 0.2s ease",
                   "&:hover": {
                     borderColor: "primary.light",
-                    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.05)",
+                    boxShadow: `0 10px 25px -5px ${ax.shadow}`,
                   },
                   "@media (prefers-reduced-motion: reduce)": {
                     transition: "none",
@@ -117,7 +118,7 @@ export const CredibilitySummary: React.FC = () => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    bgcolor: "rgba(25, 118, 210, 0.08)",
+                    bgcolor: tint(ax.accentSolid, 8),
                     color: "primary.main",
                     mb: 2.5,
                   }}
@@ -172,7 +173,7 @@ export const CredibilitySummary: React.FC = () => {
                 color: "primary.main",
                 minHeight: 44,
                 "&:focus-visible": {
-                  outline: "2px solid #1976d2",
+                  outline: `2px solid ${ax.focus}`,
                   outlineOffset: 3,
                   borderRadius: 1,
                 },

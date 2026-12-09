@@ -54,18 +54,20 @@ class AuthOpenApiContractTest {
 				.andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.responses['401']").exists())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.responses['429']").exists())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/refresh'].post.responses['200']").exists())
-				.andExpect(jsonPath("$.paths['/api/v1/auth/refresh'].post.responses['400']").exists())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/refresh'].post.responses['401']").exists())
+				.andExpect(jsonPath("$.paths['/api/v1/auth/refresh'].post.responses['403']").exists())
+				.andExpect(jsonPath("$.paths['/api/v1/auth/refresh'].post.requestBody").doesNotExist())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.responses['204']").exists())
-				.andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.responses['401']").exists())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.responses['403']").exists())
-				.andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.security[0].bearerAuth").exists())
+				.andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.requestBody").doesNotExist())
 				.andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
 				.andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
 				.andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
 				.andExpect(jsonPath("$.components.schemas.LoginResponse.properties.senha").doesNotExist())
 				.andExpect(jsonPath("$.components.schemas.LoginResponse.properties.senhaHash").doesNotExist())
-				.andExpect(jsonPath("$.components.schemas.LoginResponse.properties.email").doesNotExist());
+				.andExpect(jsonPath("$.components.schemas.LoginResponse.properties.email").doesNotExist())
+				.andExpect(jsonPath("$.components.schemas.LoginResponse.properties.refreshToken").doesNotExist())
+				.andExpect(jsonPath("$.components.schemas.TokenResponse.properties.refreshToken").doesNotExist());
 	}
 
 	@Configuration(proxyBeanMethods = false)
@@ -115,7 +117,9 @@ class AuthOpenApiContractTest {
 		@Bean
 		AuthController authController(AuthService authService, RefreshTokenService refreshTokenService,
 				LoginRateLimitService rateLimitService, JwtService jwtService, JwtProperties jwtProperties, Clock clock) {
-			return new AuthController(authService, refreshTokenService, rateLimitService, jwtService, jwtProperties, clock);
+			return new AuthController(authService, refreshTokenService, rateLimitService, jwtService, jwtProperties,
+					mock(RefreshCookieFactory.class), mock(br.com.arqueatec.backend.observability.OperationalMetrics.class),
+					clock);
 		}
 	}
 }

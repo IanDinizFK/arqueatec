@@ -8,6 +8,7 @@ import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
 import MapRoundedIcon from "@mui/icons-material/MapRounded";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import {
   Map as MapLibreInstance,
   Marker,
@@ -21,7 +22,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { QUEIMADAS_TOKENS } from "../queimadas.styles";
 import { FireMapLegend } from "./FireMapLegend";
 import { useReducedMotion } from "../hooks/useReducedMotion";
-import { formatarNumero } from "../utils/formatters";
+import { useQueimadasI18n } from "../queimadas-i18n";
 import {
   useQueimadasEstados,
   useQueimadasMunicipios,
@@ -33,6 +34,8 @@ import type {
   QueimadasFiltersState,
   TipoTerritorio,
 } from "../model/queimadas";
+import { ax, tint } from "../../../theme";
+import { FIRE_SCALE } from "../../../theme/palette";
 
 // O otimizador do Vite move o módulo principal; fixe o worker no asset real.
 setWorkerUrl(maplibreWorkerUrl);
@@ -145,12 +148,12 @@ function cartoStyleUrl(): string {
 const CARTO_DARK_STYLE = cartoStyleUrl();
 
 function getBadgeColor(focos: number): string {
-  if (focos > 1000) return "#EF4444";
-  if (focos > 500) return "#F97316";
-  if (focos > 100) return "#F59E0B";
-  if (focos > 10) return "#EAB308";
-  if (focos > 0) return "#10B981";
-  return "#6B7280";
+  if (focos > 1000) return FIRE_SCALE.extremo;
+  if (focos > 500) return FIRE_SCALE.critico;
+  if (focos > 100) return FIRE_SCALE.elevado;
+  if (focos > 10) return FIRE_SCALE.moderado;
+  if (focos > 0) return FIRE_SCALE.baixo;
+  return FIRE_SCALE.semFocos;
 }
 
 export const FireMap: React.FC<FireMapProps> = ({
@@ -159,6 +162,7 @@ export const FireMap: React.FC<FireMapProps> = ({
   onSelectEstado,
   onSelectMunicipio,
 }) => {
+  const { t, qt, formatNumber, formatDate } = useQueimadasI18n();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<MapLibreInstance | null>(null);
   const markersRef = useRef<Marker[]>([]);
@@ -190,15 +194,27 @@ export const FireMap: React.FC<FireMapProps> = ({
   const deveCarregarFocos = Boolean(filters.estadoId) || zoomLevel >= 5;
 
   // Consultas de dados
-  const { data: estadosData, isLoading: loadingEstados } = useQueimadasEstados(filters.janelaDias);
+  const { data: estadosData, isLoading: loadingEstados } = useQueimadasEstados(
+    filters.janelaDias, filters.dataInicio, filters.dataFim
+  );
   const { data: municipiosData, isLoading: loadingMunicipios } = useQueimadasMunicipios(
     filters.estadoId,
-    filters.janelaDias
+    filters.janelaDias,
+    filters.dataInicio,
+    filters.dataFim
   );
-  const { data: focosData, isLoading: loadingFocos } = useQueimadasFocos(
+  const {
+    data: focosData,
+    isLoading: loadingFocos,
+    isFetching: fetchingFocos,
+    isError: erroFocos,
+    refetch: recarregarFocos,
+  } = useQueimadasFocos(
     {
       estadoId: filters.estadoId,
       janelaDias: filters.janelaDias,
+      dataInicio: filters.dataInicio,
+      dataFim: filters.dataFim,
       zoom: zoomLevel,
       bbox: viewportBbox,
     },
@@ -207,7 +223,7 @@ export const FireMap: React.FC<FireMapProps> = ({
 
   const isLoading = loadingEstados || loadingMunicipios || loadingFocos;
   const focos = useMemo(() => focosData?.features ?? [], [focosData?.features]);
-  const totalFocosExibidos = focos.length;
+  const totalFocosExibidos = focosData?.totalFocos ?? 0;
   const foiAgrupado = focosData?.agrupado ?? false;
 
   const totalGeralEstados = useMemo(
@@ -370,38 +386,47 @@ export const FireMap: React.FC<FireMapProps> = ({
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "maplibre-uf-marker-btn";
-        btn.setAttribute("aria-label", `Estado ${item.nome}: ${item.focos.toLocaleString("pt-BR")} focos`);
-        btn.style.backgroundColor = "rgba(17, 24, 39, 0.9)";
-        btn.style.border = `2px solid ${color}`;
+        btn.setAttribute("aria-label", qt("stateMarkerAria", "fires.localized.mapStatusAvailable", {
+          name: item.nome,
+          count: formatNumber(item.focos),
+          grouped: "",
+        }));
+        btn.style.backgroundColor = tint(ax.surface, 95);
+        btn.style.border = `1.5px solid ${color}`;
         btn.style.borderRadius = "20px";
         btn.style.padding = "3px 8px";
-        btn.style.color = "#FFFFFF";
+        btn.style.color = ax.text;
         btn.style.fontSize = "11px";
-        btn.style.fontWeight = "700";
+        btn.style.fontWeight = "800";
         btn.style.cursor = "pointer";
-        btn.style.boxShadow = `0 0 10px ${color}66`;
-        btn.style.transition = "transform 0.2s ease, box-shadow 0.2s ease";
+        btn.style.boxShadow = `0 3px 12px ${ax.shadow}`;
+        btn.style.transition = "transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease";
         btn.style.display = "flex";
         btn.style.alignItems = "center";
         btn.style.gap = "4px";
 
         const siglaSpan = document.createElement("span");
         siglaSpan.textContent = sigla;
+        siglaSpan.style.color = ax.text;
+        siglaSpan.style.fontWeight = "800";
         const totalSpan = document.createElement("span");
         totalSpan.textContent = item.focos >= 1000
-          ? `${formatarNumero(item.focos / 1000, 1)} mil`
-          : formatarNumero(item.focos);
+          ? `${formatNumber(item.focos / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k`
+          : formatNumber(item.focos);
         totalSpan.style.color = color;
         totalSpan.style.fontSize = "10px";
+        totalSpan.style.fontWeight = "800";
         btn.append(siglaSpan, totalSpan);
 
         btn.onmouseenter = () => {
           btn.style.transform = "scale(1.15)";
-          btn.style.boxShadow = `0 0 16px ${color}AA`;
+          btn.style.backgroundColor = ax.surface;
+          btn.style.boxShadow = `0 6px 18px ${ax.shadow}, 0 0 10px ${color}88`;
         };
         btn.onmouseleave = () => {
           btn.style.transform = "scale(1)";
-          btn.style.boxShadow = `0 0 10px ${color}66`;
+          btn.style.backgroundColor = tint(ax.surface, 95);
+          btn.style.boxShadow = `0 3px 12px ${ax.shadow}`;
         };
         btn.onclick = (e) => {
           e.stopPropagation();
@@ -465,7 +490,7 @@ export const FireMap: React.FC<FireMapProps> = ({
             20, 24,
             50, 34,
           ],
-          "circle-color": "#EF4444",
+          "circle-color": FIRE_SCALE.elevado,
           "circle-blur": 0.8,
           "circle-opacity": 0.5,
         },
@@ -490,13 +515,13 @@ export const FireMap: React.FC<FireMapProps> = ({
             "interpolate",
             ["linear"],
             ["coalesce", ["get", "quantidade"], 1],
-            1, "#F59E0B",
-            5, "#F97316",
-            20, "#EF4444",
-            50, "#B91C1C",
+            1, FIRE_SCALE.moderado,
+            5, FIRE_SCALE.elevado,
+            20, FIRE_SCALE.critico,
+            50, FIRE_SCALE.extremo,
           ],
           "circle-stroke-width": 1.5,
-          "circle-stroke-color": "#FFFFFF",
+          "circle-stroke-color": FIRE_SCALE.contorno,
           "circle-opacity": 0.9,
         },
       });
@@ -553,13 +578,13 @@ export const FireMap: React.FC<FireMapProps> = ({
   return (
     <Box
       component="section"
-      aria-label="Mapa Territorial de Focos de Calor"
+      aria-label={t("fires.mapLabel")}
       sx={{
         position: "relative",
         borderRadius: 2,
         overflow: "hidden",
         border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
-        backgroundColor: "#070B12",
+        backgroundColor: ax.inverseBg,
         mb: 2,
       }}
     >
@@ -589,7 +614,7 @@ export const FireMap: React.FC<FireMapProps> = ({
           }}
           sx={{
             zIndex: 1,
-            backgroundColor: "#070B12",
+            backgroundColor: ax.inverseBg,
           }}
         />
 
@@ -607,15 +632,16 @@ export const FireMap: React.FC<FireMapProps> = ({
         >
           <Box
             sx={{
-              backgroundColor: "rgba(17, 24, 39, 0.9)",
-              backdropFilter: "blur(8px)",
-              border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
-              borderRadius: 1.5,
+              backgroundColor: tint(ax.surface, 95),
+              backdropFilter: "blur(12px)",
+              border: `1px solid ${ax.border}`,
+              borderRadius: 2,
               px: 2,
               py: 1,
               display: "flex",
               alignItems: "center",
               gap: 1.5,
+              boxShadow: `0 8px 24px ${ax.shadow}, 0 2px 6px ${ax.shadow}`,
             }}
           >
             <MapRoundedIcon sx={{ fontSize: 20, color: QUEIMADAS_TOKENS.colors.accentAmber }} />
@@ -625,13 +651,17 @@ export const FireMap: React.FC<FireMapProps> = ({
                 sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 700 }}
               >
                 {tipoTerritorio === "BRASIL"
-                  ? "Brasil — Visão Geral Nacional"
+                  ? qt("mapOverview", "fires.localized.mapDetails")
                   : tipoTerritorio === "ESTADO"
-                    ? `Estado selecionado: UF ${filters.estadoId}`
-                    : `Município selecionado: Código ${filters.municipioId}`}
+                    ? qt("mapSelectedState", "fires.localized.state", { id: filters.estadoId ?? "" })
+                    : qt("mapSelectedMunicipality", "fires.localized.municipality", { id: filters.municipioId ?? "" })}
               </Typography>
-              <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary }}>
-                Zoom: {zoomLevel}x | Centro: [{formatarNumero(centerCoords[0], 2)}; {formatarNumero(centerCoords[1], 2)}]
+              <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 500 }}>
+                {qt("mapZoomCenter", "fires.localized.chartValue", {
+                  zoom: zoomLevel,
+                  longitude: formatNumber(centerCoords[0], { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                  latitude: formatNumber(centerCoords[1], { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                })}
               </Typography>
             </Box>
           </Box>
@@ -639,34 +669,69 @@ export const FireMap: React.FC<FireMapProps> = ({
           {/* Badge de contagem de focos e agrupamento defensivo */}
           <Box
             sx={{
-              backgroundColor: "rgba(17, 24, 39, 0.9)",
-              backdropFilter: "blur(8px)",
-              border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
-              borderRadius: 1.5,
+              backgroundColor: tint(ax.surface, 95),
+              backdropFilter: "blur(12px)",
+              border: `1px solid ${ax.border}`,
+              borderRadius: 2,
               px: 2,
               py: 1,
               display: "flex",
               alignItems: "center",
               gap: 1,
+              boxShadow: `0 8px 24px ${ax.shadow}, 0 2px 6px ${ax.shadow}`,
             }}
           >
-            {isLoading ? (
+            {isLoading || fetchingFocos ? (
               <CircularProgress size={16} sx={{ color: QUEIMADAS_TOKENS.colors.accentAmber }} />
             ) : (
               <Box
                 sx={{
-                  width: 8,
-                  height: 8,
+                  width: 9,
+                  height: 9,
                   borderRadius: "50%",
-                  backgroundColor: totalFocosExibidos > 0 || totalGeralEstados > 0 ? "#EF4444" : "#10B981",
+                  backgroundColor: totalFocosExibidos > 0 || totalGeralEstados > 0 ? ax.danger : ax.accentSolid,
+                  boxShadow: totalFocosExibidos > 0 || totalGeralEstados > 0 ? `0 0 0 2px ${tint(ax.danger, 20)}` : `0 0 0 2px ${tint(ax.accentSolid, 20)}`,
                 }}
               />
             )}
-            <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 600 }}>
-              {filters.estadoId || zoomLevel >= 5
-                ? `${totalFocosExibidos.toLocaleString("pt-BR")} focos mapeados${foiAgrupado ? " (com agrupamentos defensivos)" : ""}`
-                : `${totalGeralEstados.toLocaleString("pt-BR")} focos no território`}
+            <Typography
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              variant="caption"
+              sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 700, fontSize: "0.8rem" }}
+            >
+              {loadingFocos && !focosData
+                ? t("fires.localized.mapStatusLoading")
+                : fetchingFocos
+                  ? t("fires.localized.mapStatusUpdating")
+                  : erroFocos
+                    ? qt("mapUpdateError", "fires.error")
+                    : filters.estadoId || zoomLevel >= 5
+                      ? t("fires.localized.mapStatusAvailable", { count: formatNumber(totalFocosExibidos), grouped: foiAgrupado ? ` (${qt("mapGrouped", "fires.localized.chartValue")})` : "" })
+                      : t("fires.localized.mapStatusTerritory", { count: formatNumber(totalGeralEstados) })}
             </Typography>
+            {erroFocos && (
+              <Tooltip title={t("fires.localized.mapRetry")}>
+                <IconButton
+                  size="small"
+                  onClick={() => void recarregarFocos()}
+                  aria-label={t("fires.localized.mapRetry")}
+                  sx={{
+                    color: QUEIMADAS_TOKENS.colors.accentAmber,
+                    minWidth: 32,
+                    minHeight: 32,
+                    "&:hover": { backgroundColor: tint(ax.text, 8) },
+                    "&:focus-visible": {
+                      outline: QUEIMADAS_TOKENS.a11y.focusOutline,
+                      outlineOffset: QUEIMADAS_TOKENS.a11y.focusOutlineOffset,
+                    },
+                  }}
+                >
+                  <RefreshRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
           </Box>
         </Box>
 
@@ -684,13 +749,16 @@ export const FireMap: React.FC<FireMapProps> = ({
               gap: 1.5,
               p: 2,
               borderRadius: 2,
-              backgroundColor: "rgba(17, 24, 39, 0.9)",
-              color: QUEIMADAS_TOKENS.colors.textInverse,
+              backgroundColor: tint(ax.surface, 96),
+              backdropFilter: "blur(14px)",
+              border: `1px solid ${ax.border}`,
+              boxShadow: `0 12px 36px ${ax.shadow}`,
+              color: QUEIMADAS_TOKENS.colors.textPrimary,
             }}
           >
-            <CircularProgress size={20} color="inherit" />
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              Carregando cartografia…
+            <CircularProgress size={20} sx={{ color: QUEIMADAS_TOKENS.colors.accentAmber }} />
+            <Typography variant="body2" sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
+              {t("fires.localized.mapLoading")}
             </Typography>
           </Box>
         )}
@@ -705,21 +773,23 @@ export const FireMap: React.FC<FireMapProps> = ({
               zIndex: 5,
               my: "auto",
               textAlign: "center",
-              p: 2,
-              backgroundColor: "rgba(17, 24, 39, 0.9)",
+              p: 2.5,
+              backgroundColor: tint(ax.surface, 96),
+              backdropFilter: "blur(14px)",
               borderRadius: 2,
-              border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
+              border: `1px solid ${ax.border}`,
+              boxShadow: `0 12px 36px ${ax.shadow}`,
             }}
           >
-            <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textInverse, fontWeight: 600, mb: 1 }}>
-              {mapLoadError ? "Cartografia temporariamente indisponível" : "Visualização territorial simplificada"}
+            <Typography variant="body2" sx={{ color: QUEIMADAS_TOKENS.colors.textPrimary, fontWeight: 700, mb: 1 }}>
+              {mapLoadError ? t("fires.mapUnavailable") : qt("mapSimplifiedView", "fires.mapLabel")}
             </Typography>
-            <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textInverse }}>
+            <Typography variant="caption" sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, fontWeight: 500 }}>
               {mapLoadError
-                ? "Os indicadores permanecem disponíveis. Tente recarregar a página para restaurar o mapa."
+                ? qt("mapUnavailableDescription", "fires.error")
                 : filters.estadoId
-                  ? `Exibindo ${formatarNumero(totalFocosExibidos)} focos detectados no estado ${filters.estadoId}.`
-                  : `Exibindo ${formatarNumero(totalGeralEstados)} focos consolidados em 27 estados do Brasil.`}
+                  ? qt("mapStateFallback", "fires.localized.mapStatusAvailable", { count: formatNumber(totalFocosExibidos), state: filters.estadoId, grouped: "" })
+                  : qt("mapBrazilFallback", "fires.localized.mapStatusTerritory", { count: formatNumber(totalGeralEstados) })}
             </Typography>
           </Box>
         )}
@@ -729,22 +799,22 @@ export const FireMap: React.FC<FireMapProps> = ({
           const isAgrupamento = selectedPoint.properties.tipo === "AGRUPAMENTO";
           const [lon, lat] = selectedPoint.geometry.coordinates;
           const nomeMunicipio = selectedPoint.properties.municipioIbge
-            ? mapaMunicipios.get(selectedPoint.properties.municipioIbge) ?? `Município ${selectedPoint.properties.municipioIbge}`
+            ? mapaMunicipios.get(selectedPoint.properties.municipioIbge) ?? qt("mapMunicipalityCode", "fires.localized.municipality", { id: selectedPoint.properties.municipioIbge })
             : null;
 
           const formatarDataHora = (iso?: string) => {
-            if (!iso) return "Não informada";
+            if (!iso) return t("fires.noData");
             try {
               const d = new Date(iso);
               if (isNaN(d.getTime())) return iso;
-              return d.toLocaleString("pt-BR", {
+              return formatDate(d, {
                 timeZone: "America/Sao_Paulo",
                 day: "2-digit",
                 month: "2-digit",
                 year: "numeric",
                 hour: "2-digit",
                 minute: "2-digit",
-              }) + " (Brasília)";
+              });
             } catch {
               return iso;
             }
@@ -753,7 +823,7 @@ export const FireMap: React.FC<FireMapProps> = ({
           return (
             <Box
               component="aside"
-              aria-label="Detalhes do foco de calor"
+              aria-label={t("fires.localized.mapDetails")}
               sx={{
                 position: "absolute",
                 top: 70,
@@ -762,24 +832,28 @@ export const FireMap: React.FC<FireMapProps> = ({
                 width: "calc(100% - 32px)",
                 p: 2,
                 borderRadius: 2,
-                backgroundColor: "rgba(17, 24, 39, 0.96)",
+                backgroundColor: tint(ax.surface, 98),
                 backdropFilter: "blur(14px)",
-                border: `1px solid ${isAgrupamento ? QUEIMADAS_TOKENS.colors.severity.elevado.color : QUEIMADAS_TOKENS.colors.accentAmber}`,
-                boxShadow: "0 10px 32px rgba(0, 0, 0, 0.7)",
+                border: `2px solid ${isAgrupamento ? QUEIMADAS_TOKENS.colors.severity.elevado.color : QUEIMADAS_TOKENS.colors.accentAmber}`,
+                boxShadow: `0 14px 40px ${ax.shadow}, 0 2px 8px ${ax.shadow}`,
                 zIndex: 25,
               }}
             >
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: QUEIMADAS_TOKENS.colors.textPrimary }}>
                   {isAgrupamento
-                    ? "Área de Concentração de Focos"
-                    : (nomeMunicipio ?? "Foco de Calor Individual")}
+                    ? qt("mapClusterTitle", "fires.localized.mapDetails")
+                    : (nomeMunicipio ?? qt("mapIndividualTitle", "fires.localized.mapDetails"))}
                 </Typography>
                 <IconButton
                   size="small"
                   onClick={() => setSelectedPoint(null)}
-                  aria-label="Fechar detalhes"
-                  sx={{ color: QUEIMADAS_TOKENS.colors.textSecondary, p: 0.5 }}
+                  aria-label={t("common.close")}
+                  sx={{
+                    color: QUEIMADAS_TOKENS.colors.textSecondary,
+                    p: 0.5,
+                    "&:hover": { backgroundColor: tint(ax.text, 8), color: QUEIMADAS_TOKENS.colors.textPrimary },
+                  }}
                 >
                   ✕
                 </IconButton>
@@ -788,13 +862,13 @@ export const FireMap: React.FC<FireMapProps> = ({
               {isAgrupamento ? (
                 <>
                   <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1 }}>
-                    Quantidade Detectada:{" "}
-                    <strong style={{ color: "#EF4444", fontSize: "0.85rem" }}>
-                      {formatarNumero(selectedPoint.properties.quantidade ?? 1)} focos
+                    {qt("mapQuantity", "fires.localized.chartValue")}:{" "}
+                    <strong style={{ color: ax.danger, fontSize: "0.85rem" }}>
+                      {formatNumber(selectedPoint.properties.quantidade ?? 1)} {qt("fireCountLabel", "fires.localized.mapStatusTerritory")}
                     </strong>
                   </Typography>
                   <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1.5 }}>
-                    Coordenadas: <strong>[{lat.toFixed(4)}, {lon.toFixed(4)}]</strong>
+                    {qt("mapCoordinates", "fires.localized.chartValue")}: <strong>[{formatNumber(lat, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}, {formatNumber(lon, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}]</strong>
                   </Typography>
                   <Box
                     component="button"
@@ -813,8 +887,8 @@ export const FireMap: React.FC<FireMapProps> = ({
                       width: "100%",
                       py: 0.75,
                       borderRadius: 1,
-                      backgroundColor: QUEIMADAS_TOKENS.colors.severity.elevado.color,
-                      color: "#FFFFFF",
+                      backgroundColor: ax.fireSolid,
+                      color: ax.onFire,
                       fontWeight: 700,
                       fontSize: "0.75rem",
                       border: "none",
@@ -824,26 +898,26 @@ export const FireMap: React.FC<FireMapProps> = ({
                       justifyContent: "center",
                       gap: 0.5,
                       transition: "background-color 0.2s ease",
-                      "&:hover": { backgroundColor: "#DC2626" },
+                      "&:hover": { backgroundColor: ax.fireHover },
                     }}
                   >
-                    Aproximar esta área (+ zoom)
+                    {qt("mapZoomArea", "fires.localized.mapDetails")}
                   </Box>
                 </>
               ) : (
                 <>
                   {selectedPoint.properties.satelite && (
                     <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
-                      Satélite: <strong>{selectedPoint.properties.satelite}</strong>
+                      {qt("mapSatellite", "fires.localized.mapDetails")}: <strong>{selectedPoint.properties.satelite}</strong>
                     </Typography>
                   )}
                   {selectedPoint.properties.instanteGmt && (
                     <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 0.5 }}>
-                      Detecção: <strong>{formatarDataHora(selectedPoint.properties.instanteGmt)}</strong>
+                      {qt("mapDetection", "fires.localized.mapDetails")}: <strong>{formatarDataHora(selectedPoint.properties.instanteGmt)}</strong>
                     </Typography>
                   )}
                   <Typography variant="caption" sx={{ display: "block", color: QUEIMADAS_TOKENS.colors.textSecondary, mb: 1.5 }}>
-                    Coordenadas: <strong>[{lat.toFixed(4)}, {lon.toFixed(4)}]</strong>
+                    {qt("mapCoordinates", "fires.localized.chartValue")}: <strong>[{formatNumber(lat, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}, {formatNumber(lon, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}]</strong>
                   </Typography>
 
                   {onSelectMunicipio && selectedPoint.properties.municipioIbge && (
@@ -860,17 +934,17 @@ export const FireMap: React.FC<FireMapProps> = ({
                         width: "100%",
                         py: 0.75,
                         borderRadius: 1,
-                        backgroundColor: QUEIMADAS_TOKENS.colors.accentAmber,
-                        color: "#0B0F19",
+                        backgroundColor: ax.fireSolid,
+                        color: ax.onFire,
                         fontWeight: 700,
                         fontSize: "0.75rem",
                         border: "none",
                         cursor: "pointer",
                         transition: "background-color 0.2s ease",
-                        "&:hover": { backgroundColor: "#D97706" },
+                        "&:hover": { backgroundColor: ax.fireHover },
                       }}
                     >
-                      Filtrar este município
+                      {qt("mapFilterMunicipality", "fires.filterMunicipality")}
                     </Box>
                   )}
                 </>
@@ -899,23 +973,24 @@ export const FireMap: React.FC<FireMapProps> = ({
             sx={{
               display: "flex",
               flexDirection: "column",
-              gap: 1,
-              backgroundColor: "rgba(17, 24, 39, 0.9)",
-              backdropFilter: "blur(8px)",
-              border: `1px solid ${QUEIMADAS_TOKENS.colors.borderSubtle}`,
-              borderRadius: 1.5,
+              gap: 0.5,
+              backgroundColor: tint(ax.surface, 95),
+              backdropFilter: "blur(12px)",
+              border: `1px solid ${ax.border}`,
+              borderRadius: 2,
               p: 0.5,
+              boxShadow: `0 8px 24px ${ax.shadow}, 0 2px 6px ${ax.shadow}`,
             }}
           >
-            <Tooltip title="Aproximar zoom" placement="left">
+            <Tooltip title={qt("mapZoomIn", "fires.localized.mapDetails")} placement="left">
               <IconButton
                 onClick={handleZoomIn}
-                aria-label="Aproximar zoom do mapa"
+                aria-label={qt("mapZoomInAria", "fires.localized.mapDetails")}
                 sx={{
                   color: QUEIMADAS_TOKENS.colors.textPrimary,
                   minWidth: 44,
                   minHeight: 44,
-                  "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.08)" },
+                  "&:hover": { backgroundColor: tint(ax.text, 8) },
                   "&:focus-visible": {
                     outline: QUEIMADAS_TOKENS.a11y.focusOutline,
                     outlineOffset: QUEIMADAS_TOKENS.a11y.focusOutlineOffset,
@@ -926,15 +1001,15 @@ export const FireMap: React.FC<FireMapProps> = ({
               </IconButton>
             </Tooltip>
 
-            <Tooltip title="Afastar zoom" placement="left">
+            <Tooltip title={qt("mapZoomOut", "fires.localized.mapDetails")} placement="left">
               <IconButton
                 onClick={handleZoomOut}
-                aria-label="Afastar zoom do mapa"
+                aria-label={qt("mapZoomOutAria", "fires.localized.mapDetails")}
                 sx={{
                   color: QUEIMADAS_TOKENS.colors.textPrimary,
                   minWidth: 44,
                   minHeight: 44,
-                  "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.08)" },
+                  "&:hover": { backgroundColor: tint(ax.text, 8) },
                   "&:focus-visible": {
                     outline: QUEIMADAS_TOKENS.a11y.focusOutline,
                     outlineOffset: QUEIMADAS_TOKENS.a11y.focusOutlineOffset,
@@ -945,15 +1020,15 @@ export const FireMap: React.FC<FireMapProps> = ({
               </IconButton>
             </Tooltip>
 
-            <Tooltip title="Restaurar visão nacional" placement="left">
+            <Tooltip title={qt("mapResetView", "fires.localized.backToBrazil")} placement="left">
               <IconButton
                 onClick={handleResetView}
-                aria-label="Restaurar visão geral do Brasil"
+                aria-label={qt("mapResetViewAria", "fires.localized.backToBrazil")}
                 sx={{
                   color: QUEIMADAS_TOKENS.colors.accentAmber,
                   minWidth: 44,
                   minHeight: 44,
-                  "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.08)" },
+                  "&:hover": { backgroundColor: tint(ax.danger, 10) },
                   "&:focus-visible": {
                     outline: QUEIMADAS_TOKENS.a11y.focusOutline,
                     outlineOffset: QUEIMADAS_TOKENS.a11y.focusOutlineOffset,

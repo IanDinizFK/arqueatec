@@ -32,7 +32,8 @@ ENV TZ=America/Sao_Paulo \
     SPRING_PROFILES_ACTIVE=local \
     JAVA_OPTS="-Xms256m -Xmx1280m -XX:+UseG1GC -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp -Djava.security.egd=file:/dev/./urandom"
 
+# No profile prod o Actuator fica em 127.0.0.1:8081; nos demais, na porta da aplicação.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-    CMD curl -f http://localhost:8080/actuator/health/liveness || exit 1
+    CMD curl -fs http://127.0.0.1:8081/actuator/health/liveness || curl -fs http://127.0.0.1:8080/actuator/health/liveness || exit 1
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
