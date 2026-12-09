@@ -3,6 +3,9 @@
 
 server_tokens off;
 
+# Atrás do Cloudflare: $remote_addr passa a ser o IP real do visitante (lista de IPs e limites).
+include /etc/nginx/edge/cloudflare-real-ip.conf;
+
 # Docker DNS: upstreams resolvidos por requisição, então a borda sobe mesmo com site/painel
 # fora do ar e acompanha a troca de IP dos containers.
 resolver 127.0.0.11 valid=30s ipv6=off;
@@ -63,7 +66,16 @@ server {
     server_name www.${ARQUEATEC_DOMAIN};
     # Sem includeSubDomains: outros hosts do domínio (ex.: webmail) ainda não têm HTTPS.
     add_header Strict-Transport-Security "max-age=31536000" always;
-    return 301 https://${ARQUEATEC_DOMAIN}$request_uri;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://${ARQUEATEC_DOMAIN}$request_uri;
+    }
 }
 
 # Site público.
@@ -72,6 +84,13 @@ server {
     http2 on;
     server_name ${ARQUEATEC_DOMAIN};
     add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # Com o Cloudflare em "Always Use HTTPS", a validação do Let's Encrypt chega por HTTPS.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
 
     location / {
         include /etc/nginx/edge/proxy-site.conf;

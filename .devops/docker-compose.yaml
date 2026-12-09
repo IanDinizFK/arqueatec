@@ -41,10 +41,12 @@ services:
       - edge
     restart: unless-stopped
 
+  # Site e painel são compilados dentro do Docker (a VM não precisa de Node nem JDK).
   frontend:
     build:
       context: ..
-      dockerfile: .devops/frontend.Dockerfile
+      dockerfile: .devops/frontend.multistage.Dockerfile
+      target: public
     container_name: arqueatec-frontend
     # Sem portas no host: acessado só pela borda.
     environment:
@@ -56,7 +58,8 @@ services:
   admin:
     build:
       context: ..
-      dockerfile: .devops/admin.Dockerfile
+      dockerfile: .devops/frontend.multistage.Dockerfile
+      target: admin
     container_name: arqueatec-admin
     # Sem portas no host: acessado só pela borda, na porta do painel.
     depends_on:
@@ -85,7 +88,7 @@ services:
   backend:
     build:
       context: ..
-      dockerfile: .devops/backend.Dockerfile
+      dockerfile: .devops/backend.multistage.Dockerfile
     container_name: arqueatec-backend
     mem_limit: ${BACKEND_MEMORY_LIMIT:-2g}
     environment:

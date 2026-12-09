@@ -8,6 +8,7 @@ RUN apk add --no-cache openssl \
 COPY .devops/edge/edge.conf.template /etc/nginx/templates/edge.conf.template
 COPY .devops/edge/proxy-site.conf /etc/nginx/edge/proxy-site.conf
 COPY .devops/edge/proxy-admin.conf /etc/nginx/edge/proxy-admin.conf
+COPY .devops/edge/cloudflare-real-ip.conf /etc/nginx/edge/cloudflare-real-ip.conf
 COPY .devops/edge/40-edge-preparar.sh /docker-entrypoint.d/40-edge-preparar.sh
 
 # Remove CR caso o checkout tenha sido feito no Windows; o entrypoint só roda scripts executáveis.
